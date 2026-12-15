@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from data.graph import sensor_to_subsystem
-from run_pipeline import run_stages
+from agents.pipeline import start, decide  # the LangGraph pipeline: the demo never reimplements logic
 
 LOGO = DEMO_DIR / "assets" / "logo.png"
 CSS = DEMO_DIR / "style.css"
@@ -23,9 +23,12 @@ BLUE, AMBER = "#23508A", "#FF9500"
 
 EXAMPLES = {
     "April 18, 2020 (documented air leak)": "Were there any air leaks on April 18, 2020?",
-    "March 10, 2020 (comparison day)": "Any issues on March 10, 2020?",
-    "Last 24 hours (no data case)": "Anything in the last 24 hours?",
+    "June 5-7, 2020 (documented air leak)": "What happened between 2020-06-05 10:00 and 2020-06-07 14:30?",
+    "August 15, 2020 (healthy day)": "Any faults on August 15, 2020?",
+    "Last 24 hours (end of dataset)": "Anything in the last 24 hours?",
+    "January 5, 2021 (no data case)": "Any issues on January 5, 2021?",
 }
+EVAL_RESULTS = DEMO_DIR.parent / "eval" / "results" / "pipeline.json"
 
 st.set_page_config(page_title="FaultLens", page_icon=str(LOGO), layout="wide")
 
@@ -122,6 +125,11 @@ st.session_state.setdefault("question", EXAMPLES["April 18, 2020 (documented air
 st.session_state.setdefault("decision", None)
 st.session_state.setdefault("history", [])
 
+# shareable links: ?q=<question> pre-fills the question and runs it once
+url_question = st.query_params.get("q")
+if url_question and st.session_state.get("url_question_done") != url_question:
+    st.session_state.question = url_question
+
 load_css()
 
 # ---------- sidebar (must come before the text input, it can change the question) ----------
@@ -141,6 +149,24 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
+    if EVAL_RESULTS.exists():
+        st.markdown("---")
+        st.markdown("### How well does it work?")
+        ev = json.loads(EVAL_RESULTS.read_text())
+        s, far = ev["summary"], ev["alarm_sweep"][">7d from any failure"]
+        st.markdown(
+            '<div class="fl-side-note">'
+            f"On {s['n_cases']} labeled cases from MetroPT's own failure log:<br>"
+            f"• Detection: <b>{s['detection_accuracy']:.0f}%</b> "
+            f"({s['true_positives']}/{s['n_positive']} leaks caught, {s['true_negatives']}/{s['n_negative']} healthy days clean)<br>"
+            f"• Failure type on leaks: <b>{s['failure_type_correct_on_positives']}/{s['n_positive']}</b>. "
+            "Leaks show up in DV_pressure, which the graph files under the Air Dryer<br>"
+            f"• False alarms far from any failure: <b>{far['alarm_rate_pct']}%</b> of days<br><br>"
+            "Trust the <i>when</i>; treat the <i>what</i> as a lead to check. Details: eval/README.md"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+
     if st.session_state.history:
         st.markdown("---")
         st.markdown("### Decision log")
@@ -154,9 +180,13 @@ with st.container(border=True, key="card-question"):
     col_q.text_input("Ask a question about the machine", key="question")
     run_clicked = col_btn.button("Run diagnosis", type="primary", width="stretch")
 
+if url_question and st.session_state.get("url_question_done") != url_question:
+    st.session_state.url_question_done = url_question
+    run_clicked = True
+
 if run_clicked:
     with st.spinner("Running the pipeline… (the first run loads 1.5M rows)"):
-        st.session_state.stages = run_stages(st.session_state.question)
+        st.session_state.stages = start(st.session_state.question)  # runs until the approval pause
         st.session_state.asked = st.session_state.question
     st.session_state.decision = None
 
@@ -188,7 +218,8 @@ d = stages["diagnosis"]
 
 # 3: anomalies
 with st.container(border=True, key="card-anomalies"):
-    stage_header(3, "Anomaly detection", "Rolling z-score per sensor · amber = sensors in the diagnosed subsystem")
+    stage_header(3, "Anomaly detection",
+                 "30-min sensor means vs a healthy reference (Feb–Mar 2020) · amber = sensors in the diagnosed subsystem")
     if flags:
         table = flags_table(flags)
         m1, m2 = st.columns(2)
@@ -211,6 +242,9 @@ with st.container(border=True, key="card-diagnosis"):
         f'<div class="fl-conf-track"><div class="fl-conf-fill" style="width:{d.confidence * 100:.0f}%"></div></div>',
         unsafe_allow_html=True,
     )
+    if stages["matches_subsystem_asked_about"] is False:
+        note(f"You asked about the <b>{html.escape(stages['parsed']['subsystem'])}</b>, but the sensor evidence points to "
+             f"the <b>{html.escape(d.subsystem)}</b>. The question never steers the diagnosis.", "warn")
 
 # 5: recommendation
 with st.container(border=True, key="card-recommendation"):
@@ -228,6 +262,8 @@ with st.container(border=True, key="card-approval"):
         reject = col_r.button("✕ Reject", width="stretch")
 
         if approve or reject:
+            # resume the paused LangGraph run with the human decision
+            decide(stages["thread_id"], approved=bool(approve), note=note)
             st.session_state.decision = {
                 "status": "approved" if approve else "rejected",
                 "note": note,

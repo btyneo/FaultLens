@@ -1,6 +1,6 @@
 from agents.retrieval import retrieve
 from agents.anomaly import detect_anomalies        # Hamza's real code
-from agents.diagnose import diagnose                # Hamza's real code
+from agents.diagnosis import diagnose               # Hamza's real code
 from agents.recommendation import make_recommendation, request_approval
 
 # April 18, 2020 = documented air leak in the dataset

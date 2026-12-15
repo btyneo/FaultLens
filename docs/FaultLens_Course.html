@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaultLens course</title>
+<meta name="claude:search" content="An interactive course that teaches every concept behind FaultLens, a multi-agent diagnostic system for industrial sensor data: pandas time series, anomaly detection, graph reasoning, LangGraph orchestration, Streamlit and evaluation. Each module explains a concept, shows real project code, and ends with a quiz or a Python coding task that runs in the browser and must be passed to unlock the next. Styled like a navy and amber engineering handbook with a course map of pipeline stations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Source+Code+Pro:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fa,#0b1220);--card:light-dark(#ffffff,#121b2d);--ink:light-dark(#0f1b2d,#e7edf6);--ink2:light-dark(#4b5b72,#9fb0c8);
+--rule:light-dark(#dde4ee,#24314a);--navy:#0b2a5b;--blue:light-dark(#23508a,#7fb0f0);--amber:#ff9500;--amberbg:light-dark(#fff4e5,#2a1f0d);
+--ok:light-dark(#0d7a3a,#4fd18b);--okbg:light-dark(#e8f6ee,#0f2a1c);--bad:light-dark(#b42318,#ff8a80);--badbg:light-dark(#fdecea,#2c1414);
+--codebg:light-dark(#0f1b2d,#070c16);--codeink:#e6edf7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(36px,5vw,52px);font-weight:800}
+h2{font-size:clamp(28px,3.4vw,38px);font-weight:800}
+h3{font-size:21px;font-weight:700;margin-top:1.6em}
+p,li{max-width:72ch}
+a{color:var(--blue)}
+code,pre,textarea{font-family:"Source Code Pro",ui-monospace,monospace}
+p code,li code,td code{background:light-dark(#e8edf5,#1c2840);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+pre code{overflow-wrap:normal}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+/* hero */
+.hero{background:var(--navy);color:#fff}
+.hero p{color:#cfdbef;font-size:19px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:12px 28px;margin:18px 0 26px;color:#cfdbef}
+.hero .meta b{color:#fff;font-size:28px;display:block;line-height:1}
+.bar{height:10px;background:#1d3d70;border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .4s}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.stop{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;background:#12356f;color:#fff;text-decoration:none;border:2px solid transparent;min-height:72px}
+.stop:hover{border-color:#5d86c4}
+.stop .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#28508f;font-size:15px}
+.stop small{display:block;color:#a9bfe0;font-size:13px}
+.stop.done .n{background:var(--amber);color:#1b1200}
+.stop.locked{opacity:.55}
+.stop.cur{border-color:var(--amber)}
+/* nav */
+nav.toc{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav.toc a{flex:none;padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--ink2);font-weight:600;font-size:15px}
+nav.toc a.done{color:var(--ok)}
+nav.toc a:hover{background:var(--bg)}
+/* modules */
+section.mod{border-bottom:1px solid var(--rule)}
+section.mod:nth-of-type(even){background:var(--card)}
+.kicker{color:var(--blue);font-weight:700;font-size:15px;margin-bottom:6px}
+.lead{font-size:19px;color:var(--ink2)}
+.where{font-size:15px;color:var(--ink2)}
+.locked-msg{display:none;padding:18px;border-radius:10px;background:var(--amberbg);margin-top:12px}
+.mod.locked .content{display:none}
+.mod.locked .locked-msg{display:block}
+.key{background:var(--amberbg);border-left:4px solid var(--amber);padding:12px 16px;border-radius:6px;margin:16px 0}
+.key p{margin:.2em 0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700}
+/* code */
+.code{margin:14px 0;border-radius:10px;overflow:hidden;background:var(--codebg)}
+.code .h{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;background:light-dark(#1b2b45,#111a2c);color:#b9c8e0;font-size:14px}
+.code pre{margin:0;padding:14px 16px;color:var(--codeink);font-size:14.5px;line-height:1.55}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--rule);background:var(--card);color:var(--ink);padding:8px 14px;min-height:44px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+:root[data-theme=dark] button.pri{background:#2a5aa8;border-color:#2a5aa8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{background:#2a5aa8;border-color:#2a5aa8}}
+.code .h button{min-height:32px;padding:3px 10px;background:transparent;color:#d7e3f5;border-color:#3a4d6e;font-size:13px}
+.tok-k{color:#ff9e64}.tok-s{color:#9ece6a}.tok-c{color:#7f8fa8;font-style:italic}.tok-n{color:#e0af68}.tok-f{color:#7dcfff}.tok-d{color:#bb9af7}
+/* quiz */
+.quiz{margin-top:28px;padding:20px;border-radius:12px;border:2px solid var(--rule);background:var(--bg)}
+section.mod:nth-of-type(odd) .quiz{background:var(--card)}
+.quiz h3{margin-top:0}
+.q{padding:12px 0;border-top:1px solid var(--rule)}
+.q:first-of-type{border-top:0}
+.q .qt{font-weight:600;margin-bottom:6px}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;cursor:pointer;min-height:44px}
+.q label:hover{background:light-dark(#eef2f8,#1a2540)}
+.q input{margin-top:5px;width:18px;height:18px;flex:none;accent-color:var(--navy)}
+.q .why{display:none;margin:6px 0 0 0;padding:8px 12px;border-radius:8px;font-size:15.5px}
+.q.right .why{display:block;background:var(--okbg)}
+.q.wrong .why{display:block;background:var(--badbg)}
+.q.right .qt::after{content:"  ✓ correct";color:var(--ok)}
+.q.wrong .qt::after{content:"  ✗ not yet";color:var(--bad)}
+.status{margin-top:12px;font-weight:700}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+/* task */
+.task textarea{width:100%;min-height:300px;font-size:14.5px;line-height:1.5;padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--codebg);color:var(--codeink);tab-size:4;resize:vertical}
+.out{white-space:pre-wrap;font-family:"Source Code Pro",monospace;font-size:14px;padding:10px 12px;border-radius:8px;margin-top:10px;display:none}
+.out.ok{display:block;background:var(--okbg);color:var(--ok)}
+.out.bad{display:block;background:var(--badbg);color:var(--bad)}
+.out.info{display:block;background:var(--amberbg);color:var(--ink)}
+.pass{display:none;margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--okbg);color:var(--ok);font-weight:700}
+.mod.passed .pass{display:block}
+/* sim */
+.sim{margin:16px 0;padding:16px;border-radius:12px;background:var(--bg);border:1px solid var(--rule)}
+section.mod:nth-of-type(odd) .sim{background:var(--card)}
+.sim svg{width:100%;height:220px;display:block}
+.sim .ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.sim label{display:flex;gap:8px;align-items:center;font-size:15px}
+.sim input[type=range]{width:160px;accent-color:var(--amber)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button.on{background:var(--navy);color:#fff}
+.figs{display:flex;flex-wrap:wrap;gap:10px 32px;margin-top:10px}
+.figs b{font-size:30px;display:block;line-height:1.1}
+.figs span{color:var(--ink2);font-size:14px}
+.note{font-size:13.5px;color:var(--ink2)}
+/* stepper */
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.steps span{padding:8px 12px;border-radius:8px;background:var(--bg);border:2px solid var(--rule);font-weight:600;font-size:15px}
+section.mod:nth-of-type(odd) .steps span{background:var(--card)}
+.steps span.on{border-color:var(--amber);background:var(--amberbg)}
+.steps span.did{border-color:var(--blue)}
+.steps em{color:var(--ink2);font-style:normal}
+.final{background:var(--navy);color:#fff}
+.final .quiz{background:#0f3470;border-color:#2b5596;color:#fff}
+.final .q label:hover{background:#17407f}
+.final .q.right .why{background:#0f4a2e}.final .q.wrong .why{background:#4a1c1c}
+.final .lead{color:#cfdbef}
+.cert{display:none;margin-top:18px;padding:22px;border-radius:12px;background:var(--amber);color:#1b1200}
+.cert h3{margin:0 0 6px}
+footer{padding:24px max(5vw,16px);color:var(--ink2);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero band">
+  <div class="wrap">
+    <h1>Build FaultLens from first principles</h1>
+    <p>Eleven modules covering everything that went into the project: pandas time series, the physics of the machine, anomaly statistics, graph reasoning, LangGraph, Streamlit, evaluation and the engineering around it. Each module teaches a concept, shows the real FaultLens code, then makes you prove it. Pass a module's quiz (and its coding task, where there is one) to unlock the next.</p>
+    <div class="meta">
+      <div><b id="pCount">0 / 11</b>modules passed<div class="bar"><i id="pBar"></i></div></div>
+      <div><b>6</b>Python tasks that run in your browser</div>
+      <div><b>10</b>question final exam, pass mark 8</div>
+    </div>
+    <div class="map" id="map"></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Modules"><div class="scroll" id="toc"></div></nav>
+
+<main>
+
+<!-- ============ M1 ============ -->
+<section class="mod band" id="m1" data-title="The big picture">
+<div class="wrap">
+<div class="kicker">Module 1</div>
+<h2>A diagnosis is a chain of small, checkable decisions</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">FaultLens answers questions like “was anything wrong with the air compressor on 18 April 2020?” by passing the question through a line of small specialists, each doing one job and handing a typed result to the next.</p>
+
+<h3>Why not just ask one big model?</h3>
+<p>You could paste a day of sensor readings into a language model and ask what is wrong. It might answer well, but you can’t see <i>why</i>: which hours it looked at, which sensors it trusted, what “normal” meant to it. When it is wrong, nothing tells you where. FaultLens splits the job so every step leaves evidence you can inspect:</p>
+<table class="stack">
+<thead><tr><th>Step</th><th>Question it answers</th><th>Output</th></tr></thead>
+<tbody>
+<tr><td>Router</td><td>Which time window, and which part did the user ask about?</td><td>start, end, subsystem guess</td></tr>
+<tr><td>Retrieval</td><td>What did the sensors record in that window?</td><td>a table of rows</td></tr>
+<tr><td>Anomaly detection</td><td>Which sensors behaved unlike a healthy machine?</td><td>a list of <code>AnomalyFlag</code></td></tr>
+<tr><td>Graph diagnosis</td><td>Which subsystem and failure do those sensors point to?</td><td>a <code>DiagnosisResult</code></td></tr>
+<tr><td>Recommendation</td><td>What should a technician do, and how urgently?</td><td>one readable sentence</td></tr>
+<tr><td>Human approval</td><td>Does a person agree?</td><td>approved or rejected</td></tr>
+</tbody></table>
+<p>This is what “multi-agent” means here: not several chatbots talking, but several components with narrow responsibilities wired into a pipeline. In FaultLens most of the agents are plain, deterministic Python. That is a feature: deterministic parts can be tested exactly.</p>
+
+<h3>Contracts make teamwork possible</h3>
+<p>Two people built FaultLens in parallel. Hamza built detection and diagnosis; Eya built the pipeline, recommendation and demo. They agreed on the <i>shapes</i> passed between their parts first, in one file both import:</p>
+<div class="code"><div class="h"><span>agents/interfaces.py</span><button class="cp">Copy</button></div><pre><code class="py">@dataclass
+class AnomalyFlag:
+    sensor: str        # e.g. "DV_pressure"
+    timestamp: str     # ISO time of the flagged window
+    severity: float    # how far from normal (a z-score)
+
+@dataclass
+class DiagnosisResult:
+    subsystem: str     # "Compressor", "Air Control Panel", "Air Dryer" or "None"
+    likely_failure: str
+    confidence: float  # 0.0 to 1.0
+
+def detect_anomalies(sensor_data) -&gt; list[AnomalyFlag]: ...
+def diagnose(flags: list[AnomalyFlag]) -&gt; DiagnosisResult: ...</code></pre></div>
+<p>Because both sides honoured these shapes, Eya could build her pipeline against <b>stubs</b> (fake functions returning realistic made-up flags) before the real detector existed, and later swap in the real one without touching anything else.</p>
+
+<h3>Humans stay in charge</h3>
+<p>Nothing FaultLens produces is final. The pipeline pauses at a draft recommendation and only continues when a person approves or rejects it. In maintenance, a confident wrong answer can send a crew to the wrong part of a train, so the system proposes and people dispose.</p>
+
+<div class="key"><p><b>Remember:</b> small components, typed hand-offs, evidence at every step, and a human at the end. The rest of the course is how each piece works.</p></div>
+
+<div class="quiz" data-quiz="m1"></div>
+<div class="pass">Module passed. Module 2 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M2 ============ -->
+<section class="mod band" id="m2" data-title="Python for pipelines">
+<div class="wrap">
+<div class="kicker">Module 2</div>
+<h2>Five Python tools carry most of the codebase</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">You don’t need exotic Python to build FaultLens. You need dataclasses, type hints, comprehensions, a couple of standard-library helpers, and a clear idea of how modules import each other.</p>
+
+<h3>1. Dataclasses: records with names</h3>
+<p><code>@dataclass</code> writes the boring parts of a class for you: the constructor, a readable <code>repr</code> and equality. <code>AnomalyFlag("TP2", "2020-04-18T01:00", 5.2)</code> creates a record, and <code>flag.sensor</code> is far clearer than <code>flag[0]</code>. Two flags with the same fields compare equal, which makes testing easy.</p>
+
+<h3>2. Type hints: documentation the editor can check</h3>
+<p><code>def diagnose(flags: list[AnomalyFlag]) -&gt; DiagnosisResult</code> runs exactly like an unannotated function: Python does not enforce hints at runtime. They tell the reader, and the editor’s checker, what goes in and out. <code>str | None</code> means “a string, or nothing”.</p>
+
+<h3>3. Comprehensions: build collections in one expression</h3>
+<p>The component graph is stored one way (subsystem → sensors), but diagnosis needs the reverse (sensor → subsystem). A nested dict comprehension inverts it:</p>
+<div class="code"><div class="h"><span>data/graph.py</span><button class="cp">Copy</button></div><pre><code class="py">component_graph = {
+    "Compressor": {"sensors": ["TP2", "Motor_current", "Oil_temperature", ...],
+                   "failure_modes": ["motor overload", "oil leak", "valve failure"]},
+    "Air Control Panel": {...},
+    "Air Dryer": {...},
+}
+
+sensor_to_subsystem = {
+    sensor: subsystem
+    for subsystem, info in component_graph.items()
+    for sensor in info["sensors"]          # the inner loop comes second
+}</code></pre></div>
+<p>Set comprehensions such as <code>{f.sensor for f in flags}</code> collect the <i>distinct</i> flagged sensors, and <code>&amp;</code> intersects two sets: <code>flagged &amp; set(signature)</code> is “which signature sensors fired”.</p>
+
+<h3>4. <code>defaultdict</code> and <code>min(..., key=...)</code></h3>
+<div class="code"><div class="h"><span>agents/diagnosis.py</span><button class="cp">Copy</button></div><pre><code class="py">subsystem_flags = defaultdict(list)          # missing keys start as []
+for flag in flags:
+    subsystem = sensor_to_subsystem.get(flag.sensor)   # .get returns None, not KeyError
+    if subsystem is not None:
+        subsystem_flags[subsystem].append(flag)
+
+def rank(subsystem):
+    fs = subsystem_flags[subsystem]
+    return (min(f.timestamp for f in fs),     # earliest symptom first...
+            -len({f.sensor for f in fs}))     # ...then more distinct sensors
+
+top_subsystem = min(subsystem_flags, key=rank)  # tuples compare item by item</code></pre></div>
+<p>The <code>key</code> function turns each candidate into something comparable. Returning a <b>tuple</b> gives tie-breaking for free: Python compares the first items, and only looks at the second when the first are equal. The minus sign flips “more sensors” into “smaller”, so <code>min</code> picks it.</p>
+<p>The earlier version used <code>sensor_to_subsystem[flag.sensor]</code>. That crashed with <code>KeyError</code> the moment a stub sent a sensor name the graph didn’t know. <code>.get()</code> plus a skip is the robust form.</p>
+
+<h3>5. Modules and packages</h3>
+<p><code>from agents.diagnosis import diagnose</code> works because <code>agents/</code> is a folder on Python’s path. Run scripts from the project root (<code>python -m eval.run_eval</code>) so imports resolve the same way everywhere. A file guarded with <code>if __name__ == "__main__":</code> runs its demo only when executed directly, not when imported.</p>
+
+<div class="task" data-task="t1">
+<h3>Task: invert the graph</h3>
+<p>Write <code>invert(graph)</code>, returning <code>{sensor: subsystem}</code>. A sensor listed under two subsystems is a modelling error: raise <code>ValueError</code>. Press <b>Run tests</b>; the first run loads Python into the page, which takes a few seconds.</p>
+</div>
+<div class="quiz" data-quiz="m2"></div>
+<div class="pass">Module passed. Module 3 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M3 ============ -->
+<section class="mod band" id="m3" data-title="Time series in pandas">
+<div class="wrap">
+<div class="kicker">Module 3</div>
+<h2>Index by time, and slicing and resampling come free</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">MetroPT-3 is one CSV of about 1.5 million rows: a timestamp and 15 sensor readings every ~10 seconds from February to September 2020. Almost everything FaultLens does to it is four pandas ideas.</p>
+
+<h3>Clean once, at the door</h3>
+<div class="code"><div class="h"><span>data/ingest.py (condensed)</span><button class="cp">Copy</button></div><pre><code class="py">def get_dataframe(raw_dir):
+    df = pd.concat([pd.read_csv(f) for f in sorted(Path(raw_dir).glob("*.csv"))],
+                   ignore_index=True)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")  # bad text -&gt; NaT
+    df = df.drop_duplicates().drop_duplicates("timestamp")              # one row per instant
+    df = df.dropna(subset=["timestamp"]).sort_values("timestamp")
+    return df.set_index("timestamp").drop(columns=["Unnamed: 0"])       # time becomes the index</code></pre></div>
+<p><code>errors="coerce"</code> turns an unparseable timestamp into <code>NaT</code> (“not a time”) instead of crashing, and the next line drops those rows. Sorting matters because slicing by time on an unsorted index is unreliable.</p>
+
+<h3>1. A DatetimeIndex lets you slice with dates</h3>
+<p>With time as the index, <code>df.loc["2020-04-18 00:00":"2020-04-18 23:59:59"]</code> returns that day. Label slices in pandas include <b>both</b> ends. A partial string also works: <code>df.loc["2020-04-18"]</code> means the whole day. This is all <code>retrieve()</code> does:</p>
+<div class="code"><div class="h"><span>agents/retrieval.py</span><button class="cp">Copy</button></div><pre><code class="py">_df = None                       # module-level cache
+
+def load_data():
+    global _df
+    if _df is None:              # the first call pays the ~3 s load...
+        _df = get_dataframe(RAW_DIR)
+    return _df                   # ...every later call is instant
+
+def retrieve(time_window: dict) -&gt; pd.DataFrame:
+    start = pd.Timestamp(time_window["start"]).tz_localize(None)   # "…Z" is UTC; the index is naive
+    end = pd.Timestamp(time_window["end"]).tz_localize(None)
+    return load_data().loc[start:end]</code></pre></div>
+<p>Timezones bite: the router writes <code>"2020-04-18T00:00:00Z"</code> (the <code>Z</code> means UTC), but the CSV’s timestamps carry no zone. Comparing aware and naive timestamps raises an error, so retrieval strips the zone first.</p>
+
+<h3>2. <code>resample</code>: regroup by clock time</h3>
+<p><code>day.resample("30min").mean()</code> buckets rows into fixed 30-minute bins (00:00–00:30, 00:30–01:00…) and averages each bin. A day becomes 48 rows. Bins with no data become NaN; <code>.dropna(how="all")</code> removes them. FaultLens’s detector works on these 30-minute means. Module 5 explains why.</p>
+
+<h3>3. <code>rolling</code>: a sliding window over rows</h3>
+<p><code>s.rolling(240).mean()</code> averages each row with the 239 before it. Until 240 rows exist the result is NaN, so the first 239 values are empty. The original detector used rolling windows; you will see why that was a trap.</p>
+
+<h3>4. Vectorised arithmetic</h3>
+<p><code>(windows[sensor] - mean) / std</code> computes a z-score for every window at once, with no Python loop. Comparisons give boolean Series (<code>z.abs() &gt; threshold</code>) that you can use as masks: <code>z[mask]</code>.</p>
+
+<div class="key"><p><b>Rule of thumb:</b> put time in the index, slice with <code>.loc</code>, aggregate with <code>resample</code>, and avoid Python loops over rows. A loop over 1.5 million rows is seconds; the vectorised version is milliseconds.</p></div>
+
+<div class="quiz" data-quiz="m3"></div>
+<div class="pass">Module passed. Module 4 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M4 ============ -->
+<section class="mod band" id="m4" data-title="Reading the machine">
+<div class="wrap">
+<div class="kicker">Module 4</div>
+<h2>Know the machine before you judge its data</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">The Air Production Unit (APU) on a Porto metro train makes the compressed air that drives brakes, doors and suspension. Every modelling decision in FaultLens leans on how it works.</p>
+
+<h3>Three subsystems</h3>
+<p>The <b>Compressor</b> squeezes air. The <b>Air Control Panel</b> (pneumatic panel plus reservoirs) stores and distributes it. The <b>Air Dryer</b>, two towers taking turns, removes moisture so water doesn’t corrode the system.</p>
+
+<h3>Analog and digital sensors behave differently</h3>
+<table class="stack">
+<thead><tr><th>Kind</th><th>Sensors</th><th>What the values look like</th></tr></thead>
+<tbody>
+<tr><td>Analog</td><td>TP2, TP3, H1, DV_pressure, Reservoirs (bar), Oil_temperature (°C), Motor_current (A)</td><td>continuous readings</td></tr>
+<tr><td>Digital</td><td>COMP, DV_eletric, Towers, MPG, LPS, Pressure_switch, Oil_level, Caudal_impulses</td><td>only 0 or 1</td></tr>
+</tbody></table>
+<p>Motor current, from the dataset’s own documentation: about 0 A when off, about 4 A running offloaded, about 7 A under load and about 9 A at start. MPG switches the compressor on load when pressure falls below 8.2 bar; LPS fires below 7 bar.</p>
+
+<h3>The duty cycle is the heartbeat</h3>
+<p>The compressor doesn’t run continuously. Pressure drops as air is used, the compressor loads and refills, then stops. Measured across the whole dataset, a load cycle starts about every <b>21 minutes</b> (median). So on a perfectly healthy day the digital signals flip between 0 and 1 dozens of times, and the analog pressures saw-tooth up and down. <b>Change is normal here.</b> A detector that treats every change as suspicious will drown you in alarms.</p>
+
+<h3>What an air leak does</h3>
+<p>A leak means air escapes even when nothing uses it. Pressure decays faster, so the compressor loads <i>more often</i> and works harder to hold the same average pressure. The tell-tale is a sustained shift in how the system behaves over many cycles, not a single spike.</p>
+
+<h3>What ground truth actually says</h3>
+<p>The dataset documents four failures, all “Air leak, high stress”, with start and end times: F1 18 Apr, F2 29–30 May, F3 5–7 Jun, F4 15 Jul 2020. It names the failure <b>type only, not the component</b>. That detail becomes decisive in Module 10: FaultLens’s graph places “air leak” under the Air Control Panel, but that placement is the team’s judgment, not a fact from the data.</p>
+
+<div class="key"><p><b>Domain first:</b> a 21-minute cycle, on/off signals, and leaks that show up as long-run shifts. Each of these facts shaped the detector you will build next.</p></div>
+
+<div class="quiz" data-quiz="m4"></div>
+<div class="pass">Module passed. Module 5 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M5 ============ -->
+<section class="mod band" id="m5" data-title="Anomaly detection">
+<div class="wrap">
+<div class="kicker">Module 5</div>
+<h2>“Abnormal” only means something against a known normal</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">The detector answers one question per sensor: is this behaving unlike a healthy machine? Doing that well comes down to choosing <i>what</i> to measure and <i>what to compare it against</i>.</p>
+
+<h3>The z-score</h3>
+<p>A z-score says how many standard deviations a value sits from a mean: <code>z = (x − μ) / σ</code>. If healthy motor current averages 5 A with σ = 0.5 A, a reading of 6.5 A has z = 3. Under a bell curve, |z| &gt; 3 happens about 0.3% of the time, so it is a common alarm line. Real sensors are rarely bell-shaped, which is why FaultLens calibrates its own thresholds (below).</p>
+
+<h3>Version 1: a rolling z-score (and why it failed)</h3>
+<div class="code"><div class="h"><span>agents/anomaly.py, original version</span><button class="cp">Copy</button></div><pre><code class="py">for sensor in data:
+    rolling_mean = data[sensor].rolling(240).mean()    # last 40 minutes of 10 s samples
+    rolling_std = data[sensor].rolling(240).std()
+    z_score = (data[sensor] - rolling_mean) / rolling_std
+    anomalies = z_score[abs(z_score) &gt; 3]               # every point becomes a flag</code></pre></div>
+<p>Three problems, all visible once you know the machine:</p>
+<ul>
+<li><b>It flags normal cycling.</b> After a quiet spell the rolling window is nearly constant, so σ is tiny, and the first “compressor on” sample scores huge. Healthy days produced over 1,000 flags each: 1,183 on 10 Mar, 2,466 on 5 Aug, against 1,407 on the documented leak day. It could never say “nothing is wrong”.</li>
+<li><b>It adapts to the fault.</b> During a long leak, the window fills with leaky readings, the baseline drifts toward them, and the fault stops looking abnormal.</li>
+<li><b>It can’t see the first 40 minutes</b> of any window (rolling NaN warm-up).</li>
+</ul>
+
+<h3>Version 2: aggregate, then compare against a healthy reference</h3>
+<ol>
+<li><b>Average each sensor over 30 minutes.</b> 30 min is longer than the ~21 min cycle, so ordinary loading and unloading averages out. For a 0/1 signal the mean is its duty fraction: 0.35 means “on 35% of the time”.</li>
+<li><b>Compare against a fixed reference:</b> the same 30-minute means over Feb–Mar 2020, before any documented failure. The baseline can’t drift toward a fault.</li>
+<li><b>Calibrate each threshold on healthy data only:</b> the 99.9th percentile of that sensor’s own |z| in the reference period (at least 3). By construction, a healthy window crosses it about 0.1% of the time.</li>
+<li><b>Require persistence:</b> at least 2 consecutive windows (1 hour) over threshold. One odd half-hour is not a fault.</li>
+</ol>
+<div class="code"><div class="h"><span>agents/anomaly.py</span><button class="cp">Copy</button></div><pre><code class="py">def build_reference(full_data):
+    ref = full_data.loc["2020-02-01":"2020-03-31 23:59:59"].resample("30min").mean().dropna(how="all")
+    mean, std = ref.mean(), ref.std()
+    z = ref.sub(mean).div(std).abs()
+    threshold = z.quantile(0.999).clip(lower=3.0)       # healthy data sets its own bar
+    return {"mean": mean, "std": std, "threshold": threshold}
+
+def detect_anomalies(sensor_data, reference=None):
+    ref = reference or get_reference()
+    windows = sensor_data.resample("30min").mean().dropna(how="all")
+    flags = []
+    for sensor in windows.columns:
+        z = (windows[sensor] - ref["mean"][sensor]) / ref["std"][sensor]
+        exceed = z.abs() &gt; ref["threshold"][sensor]
+        run_id = (exceed != exceed.shift()).cumsum()          # label each streak
+        run_len = exceed.groupby(run_id).transform("sum")     # how long is my streak?
+        persistent = exceed &amp; (run_len &gt;= 2)
+        for ts, score in z[persistent].items():
+            flags.append(AnomalyFlag(sensor, ts.isoformat(), round(float(abs(score)), 2)))
+    return sorted(flags, key=lambda f: f.timestamp)</code></pre></div>
+
+<h3>The run-length trick, slowly</h3>
+<p><code>exceed != exceed.shift()</code> is True wherever the value changes. <code>cumsum()</code> of that gives every streak its own id. Summing <code>exceed</code> within each id counts the True values in that streak:</p>
+<div class="scroll"><table>
+<thead><tr><th>window</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+<tbody>
+<tr><td>exceed</td><td>F</td><td>T</td><td>F</td><td>T</td><td>T</td><td>T</td></tr>
+<tr><td>changed?</td><td>T</td><td>T</td><td>T</td><td>T</td><td>F</td><td>F</td></tr>
+<tr><td>run_id</td><td>1</td><td>2</td><td>3</td><td>4</td><td>4</td><td>4</td></tr>
+<tr><td>run_len</td><td>0</td><td>1</td><td>0</td><td>3</td><td>3</td><td>3</td></tr>
+<tr><td>persistent (≥ 2)</td><td></td><td></td><td></td><td>✓</td><td>✓</td><td>✓</td></tr>
+</tbody></table></div>
+
+<h3>See it happen</h3>
+<div class="sim" id="sim">
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Method"><button id="simA" class="on">Rolling z-score on raw samples</button><button id="simB">30-min means vs healthy reference</button></div>
+    <label for="simT">Threshold |z| &gt; <b id="simTv">3.0</b> <input type="range" id="simT" min="1.5" max="8" step="0.5" value="3"></label>
+  </div>
+  <svg id="simSvg" role="img" aria-label="Simulated motor current over two days with flagged points"></svg>
+  <div class="figs">
+    <div><b id="simH">0</b><span>flags on the healthy day</span></div>
+    <div><b id="simL">0</b><span>flags during the leak (shaded)</span></div>
+  </div>
+  <p class="note">Simulated motor current, not MetroPT data: two days of compressor cycles with random idle gaps, and a leak on day 2 during which the compressor loads sooner and runs longer to keep up. Day 1 serves as the reference.</p>
+</div>
+<p>Try it: with the rolling method, the healthy day is covered in flags at any reasonable threshold. Switch methods and the healthy day goes quiet while the leak stands out.</p>
+
+<div class="key"><p><b>The lesson:</b> decide what normal looks like from data you trust, measure at a time scale that matches the machine, and set thresholds without peeking at the failures you’ll be graded on.</p></div>
+
+<div class="task" data-task="t2">
+<h3>Task: the detector’s core, in plain Python</h3>
+<p>Implement <code>zscores(values, mean, std)</code> and <code>persistent_flags(z, threshold, min_run)</code>, which returns the indexes where |z| is strictly above the threshold <i>and</i> part of a streak at least <code>min_run</code> long.</p>
+</div>
+<div class="quiz" data-quiz="m5"></div>
+<div class="pass">Module passed. Module 6 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M6 ============ -->
+<section class="mod band" id="m6" data-title="Graph reasoning">
+<div class="wrap">
+<div class="kicker">Module 6</div>
+<h2>A graph turns “sensors misbehaved” into “this part is failing”</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">Flags say <i>which sensors</i> look abnormal. A maintenance crew needs <i>which component</i> and <i>which failure</i>. The component graph encodes that knowledge so the step is explicit and inspectable.</p>
+
+<h3>The graph: Subsystem → Sensor → Failure mode</h3>
+<table class="stack">
+<thead><tr><th>Subsystem</th><th>Failure mode</th><th>Signature sensors</th></tr></thead>
+<tbody>
+<tr><td>Compressor</td><td>motor overload</td><td>Motor_current</td></tr>
+<tr><td>Compressor</td><td>oil leak</td><td>Oil_level, Oil_temperature</td></tr>
+<tr><td>Compressor</td><td>valve failure</td><td>DV_eletric, MPG, COMP</td></tr>
+<tr><td>Air Control Panel</td><td>air leak</td><td>TP3, Reservoirs, LPS</td></tr>
+<tr><td>Air Control Panel</td><td>pressure regulation failure</td><td>H1, Caudal_impulses</td></tr>
+<tr><td>Air Dryer</td><td>moisture carryover</td><td>DV_pressure</td></tr>
+<tr><td>Air Dryer</td><td>tower switching failure</td><td>Towers, Pressure_switch</td></tr>
+</tbody></table>
+<p>Sensor placement follows the dataset’s own sensor descriptions. The <b>signatures are domain guesses</b>; only “air leak” has ground truth to test against. It is a small graph, so a Python dict is enough. The plan once named Neo4j (a graph database), but at 15 sensors a database adds a server to run and nothing a dict can’t do.</p>
+
+<h3>The reasoning, step by step</h3>
+<ol>
+<li><b>Map</b> each flag to its subsystem (the inverted index from Module 2). Unknown sensors are skipped.</li>
+<li><b>Pick the root-cause subsystem:</b> the one whose first flag came earliest. The idea is that the failing part shows symptoms before the rest of the system reacts. Ties (common, because flags are 30-minute windows) go to the subsystem with more distinct flagged sensors.</li>
+<li><b>Confidence</b> = share of that subsystem’s sensors that are flagged, plus 0.3 for having any evidence at all, capped at 1. More agreeing sensors means more confidence: <i>corroboration</i>.</li>
+<li><b>Failure type</b> = the mode in that subsystem whose signature overlaps most with the flagged sensors.</li>
+</ol>
+<div class="code"><div class="h"><span>agents/diagnosis.py</span><button class="cp">Copy</button></div><pre><code class="py">top_subsystem = min(subsystem_flags, key=rank)
+flagged_sensors = {f.sensor for f in subsystem_flags[top_subsystem]}
+
+total = len(component_graph[top_subsystem]["sensors"])
+confidence = min(1.0, len(flagged_sensors) / total + 0.3)
+
+signatures = failure_signatures[top_subsystem]
+scores = {mode: len(flagged_sensors &amp; set(s)) for mode, s in signatures.items()}
+likely_failure = max(scores, key=scores.get)
+
+return DiagnosisResult(top_subsystem, likely_failure, round(confidence, 2))</code></pre></div>
+
+<h3>Why the user’s question never steers the diagnosis</h3>
+<p>The router also guesses which subsystem the user asked about (“is the <i>motor</i> OK?” → Compressor). That guess is deliberately <b>not</b> an input to <code>diagnose()</code>. If it were, a leading question could pull the answer toward what the user already suspected: confirmation bias, automated. The guess is only reported, and the demo shows a warning when evidence and question disagree.</p>
+
+<h3>What happened on real leaks</h3>
+<p>On all four documented leaks, the healthy-reference detector flagged almost only <b>DV_pressure</b>, which the graph files under the Air Dryer. So the diagnosis read “Air Dryer / moisture carryover”, and the graph’s air-leak signature (TP3, Reservoirs, LPS) barely fired. One plausible, unverified reason is that those pressures are actively regulated, so the compressor works harder to keep their <i>average</i> steady and a 30-minute mean barely moves. Either the leaks really were in the dryer circuit, or the signature is wrong. The data can’t say which.</p>
+
+<div class="key"><p><b>Graph reasoning is only as good as the graph.</b> Encoding knowledge explicitly makes it testable, and here the test showed the knowledge was probably wrong. Finding that out is the system working, not failing.</p></div>
+
+<div class="task" data-task="t3">
+<h3>Task: a complete mini <code>diagnose()</code></h3>
+<p>Flags are tuples <code>(sensor, timestamp, severity)</code>. Return a tuple <code>(subsystem, failure, confidence)</code> following the four steps above.</p>
+</div>
+<div class="quiz" data-quiz="m6"></div>
+<div class="pass">Module passed. Module 7 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M7 ============ -->
+<section class="mod band" id="m7" data-title="Routing questions">
+<div class="wrap">
+<div class="kicker">Module 7</div>
+<h2>Turning a sentence into a time window</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">The router reads plain English and returns the time window to retrieve. It uses regular expressions, not a language model: cheaper, instant, and exactly testable.</p>
+
+<h3>Regular expressions in five minutes</h3>
+<table class="stack">
+<thead><tr><th>Pattern</th><th>Matches</th></tr></thead>
+<tbody>
+<tr><td><code>\d</code>, <code>\d{4}</code></td><td>a digit; exactly four digits</td></tr>
+<tr><td><code>\d{1,2}</code></td><td>one or two digits</td></tr>
+<tr><td><code>\s+</code></td><td>one or more spaces</td></tr>
+<tr><td><code>,?</code></td><td>an optional comma</td></tr>
+<tr><td><code>(april|may)</code></td><td>either word, captured as a group</td></tr>
+<tr><td><code>(?:...)</code></td><td>a group that is not captured</td></tr>
+</tbody></table>
+<p><code>re.search(pattern, text)</code> finds the first match; <code>m.group(1)</code> is the first captured group. In an f-string pattern, literal braces are doubled: <code>rf"\d{{4}}"</code>.</p>
+
+<div class="code"><div class="h"><span>agents/router.py (condensed)</span><button class="cp">Copy</button></div><pre><code class="py">MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
+TIME = r"(?:[ T]?(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?)?"          # optional "23:30"
+DATE_PATTERNS = [
+    rf"\d{{4}}-\d{{2}}-\d{{2}}{TIME}",                           # 2020-05-29 23:30
+    rf"\d{{1,2}}\s+(?:{MONTHS})\s+\d{{4}}{TIME}",                 # 18 April 2020
+    rf"(?:{MONTHS})\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}}{TIME}",  # April 18, 2020
+]
+
+def extract_time_window(question, now=None):
+    tokens = DATE_RE.findall(question)
+    if len(tokens) &gt;= 2:   ...  # "between X and Y": X .. Y (a bare end date means end of that day)
+    if len(tokens) == 1:   ...  # a single date: that whole day, 00:00:00 to 23:59:59
+    # otherwise relative phrases, measured back from `now`
+    for pattern, delta_fn in RELATIVE_PATTERNS:          # "last 6 hours", "past week"...
+        if (m := re.search(pattern, question.lower())):
+            return window(now - delta_fn(m), now)
+    return window(now - timedelta(hours=24), now)        # fallback: last 24 h</code></pre></div>
+
+<h3>The bug that returned nothing</h3>
+<p>The first router measured “last 24 hours” from <code>datetime.utcnow()</code>, the real clock. The data ends in September 2020, so every relative question retrieved an empty slice and the pipeline silently found nothing. The fix is to make “now” a <b>parameter</b>. The pipeline passes the dataset’s last timestamp; tests pass a fixed time. Functions that read the clock or other global state are hard to test; pass that state in instead.</p>
+
+<h3>Keyword mapping, and why order matters</h3>
+<p>The subsystem guess walks a dict of keywords in order and returns the first hit: “air dryer” and “dryer” come before “pressure” so that “dryer pressure” lands on the Air Dryer. Python dicts keep insertion order, so the dict’s order is the priority order. The old version mapped to names that existed nowhere in the graph (<code>motor_assembly</code>, <code>hydraulic_system</code>): a contract mismatch between two people’s code, caught by reading both sides.</p>
+
+<div class="task" data-task="t4">
+<h3>Task: a working router</h3>
+<p>Write <code>time_window(question, now)</code> returning <code>(start, end)</code> datetimes. Handle <code>2020-04-18</code>, <code>April 18, 2020</code> (comma optional, any case), <code>last N hours</code>, <code>last N days</code>, and fall back to the last 24 hours.</p>
+</div>
+<div class="quiz" data-quiz="m7"></div>
+<div class="pass">Module passed. Module 8 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M8 ============ -->
+<section class="mod band" id="m8" data-title="LangGraph orchestration">
+<div class="wrap">
+<div class="kicker">Module 8</div>
+<h2>A graph of steps that can pause for a human</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">LangGraph runs a pipeline as a <i>state graph</i>: nodes are functions, edges say what runs next, and a shared state dictionary flows through. Its killer feature for FaultLens is that a run can pause mid-way, wait for a person, and resume.</p>
+
+<h3>The four pieces</h3>
+<ul>
+<li><b>State</b>: a typed dict every node can read. A node returns only the keys it changes, and LangGraph merges them in.</li>
+<li><b>Nodes</b>: plain functions <code>state → partial update</code>.</li>
+<li><b>Edges</b>: fixed (<code>detect → diagnose</code>) or <b>conditional</b>, where a function looks at the state and names the next node.</li>
+<li><b>Checkpointer</b>: saves the state after every step under a <code>thread_id</code>. That is what makes pausing possible.</li>
+</ul>
+<div class="code"><div class="h"><span>agents/pipeline.py</span><button class="cp">Copy</button></div><pre><code class="py">class PipelineState(TypedDict, total=False):
+    question: str
+    parsed: dict
+    data_shape: tuple
+    flags: list[AnomalyFlag]
+    diagnosis: DiagnosisResult | None
+    recommendation: str | None
+    decision: dict | None
+
+def has_data(state):                      # conditional edge
+    return "detect" if state["data_shape"][0] &gt; 0 else END
+
+def approve_node(state):
+    decision = interrupt({"recommendation": state["recommendation"]})  # run pauses HERE
+    return {"decision": {"approved": bool(decision.get("approved")), "note": decision.get("note", "")}}
+
+g = StateGraph(PipelineState)
+for name, fn in [("route", route_node), ("retrieve", retrieve_node), ("detect", detect_node),
+                 ("diagnose", diagnose_node), ("recommend", recommend_node), ("approve", approve_node)]:
+    g.add_node(name, fn)
+g.add_edge(START, "route"); g.add_edge("route", "retrieve")
+g.add_conditional_edges("retrieve", has_data, ["detect", END])
+g.add_edge("detect", "diagnose"); g.add_edge("diagnose", "recommend")
+g.add_edge("recommend", "approve"); g.add_edge("approve", END)
+GRAPH = g.compile(checkpointer=InMemorySaver())</code></pre></div>
+
+<h3>Pause and resume</h3>
+<div class="code"><div class="h"><span>agents/pipeline.py</span><button class="cp">Copy</button></div><pre><code class="py">def start(question):
+    thread_id = str(uuid.uuid4())                       # one id per run
+    config = {"configurable": {"thread_id": thread_id}}
+    GRAPH.invoke({"question": question}, config)        # returns when interrupt() fires
+    return _stages(GRAPH.get_state(config).values, thread_id)
+
+def decide(thread_id, approved, note=""):
+    config = {"configurable": {"thread_id": thread_id}}
+    GRAPH.invoke(Command(resume={"approved": approved, "note": note}), config)
+    return _stages(GRAPH.get_state(config).values, thread_id)</code></pre></div>
+<p>When <code>approve_node</code> calls <code>interrupt()</code>, LangGraph saves the state and stops. Later, <code>Command(resume=...)</code> on the same thread re-enters that node, and <code>interrupt()</code> now <i>returns</i> the resume value. The person might click Approve a minute or an hour later; nothing in the graph needs to keep running.</p>
+
+<div class="sim">
+  <div class="steps" id="stp"></div>
+  <div class="row">
+    <button class="pri" id="stRun">Run: “air leaks on April 18, 2020?”</button>
+    <button id="stNo">Run: “issues on January 5, 2021?”</button>
+    <button id="stOk" disabled>Approve</button>
+    <button id="stRej" disabled>Reject</button>
+  </div>
+  <pre class="out info" id="stState" style="display:block">state = {}</pre>
+  <p class="note">A walk-through of the real graph’s control flow, with values from the April 18 run.</p>
+</div>
+
+<h3>Two practical details</h3>
+<ul>
+<li><b>Keep big objects out of state.</b> The checkpointer serialises the state after every step. A day of data is ~8,600 rows × 15 sensors, so FaultLens stores only the window and row count, and the detect node re-slices from the cached dataset.</li>
+<li><b>Serialisation needs permission.</b> Custom classes such as <code>AnomalyFlag</code> travel through checkpoints. Newer LangGraph warns unless you allow-list them: <code>JsonPlusSerializer(allowed_msgpack_modules=[("agents.interfaces", "AnomalyFlag"), ...])</code>.</li>
+</ul>
+<p>One module, three callers: the Streamlit demo, the terminal CLI and the evaluation all go through <code>agents/pipeline.py</code>. What gets evaluated is exactly what gets demoed.</p>
+
+<div class="task" data-task="t5">
+<h3>Task: build a tiny graph runner</h3>
+<p>Implement what LangGraph does at its core: start at a node, merge each node’s update into the state, follow fixed or conditional edges, stop at <code>END</code>, and pause when an update contains <code>"__interrupt__"</code>.</p>
+</div>
+<div class="quiz" data-quiz="m8"></div>
+<div class="pass">Module passed. Module 9 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M9 ============ -->
+<section class="mod band" id="m9" data-title="Streamlit demo">
+<div class="wrap">
+<div class="kicker">Module 9</div>
+<h2>Streamlit reruns your script on every click</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">Streamlit turns a Python script into a web app. Its mental model is unusual: every interaction re-executes the whole script from the top. Everything else follows from that.</p>
+
+<h3>The rerun model</h3>
+<ul>
+<li>A widget returns its current value: <code>st.text_input(...)</code> returns the text, and <code>st.button(...)</code> returns <code>True</code> only on the one run right after the click.</li>
+<li>Local variables vanish between reruns. Anything that must survive lives in <code>st.session_state</code>, a per-browser-tab dict.</li>
+<li><code>st.stop()</code> ends this run early. The demo uses it when there is nothing more to show (no data in the window).</li>
+</ul>
+<div class="code"><div class="h"><span>demo/app.py (condensed)</span><button class="cp">Copy</button></div><pre><code class="py">st.session_state.setdefault("decision", None)
+
+run_clicked = col_btn.button("Run diagnosis", type="primary")
+if run_clicked:
+    st.session_state.stages = start(st.session_state.question)   # pauses at approval
+    st.session_state.decision = None
+
+if "stages" not in st.session_state:
+    note("Ask a question, then click Run diagnosis.")
+    st.stop()                                     # nothing below runs yet
+
+stages = st.session_state.stages                  # survives later reruns
+...
+if approve or reject:
+    decide(stages["thread_id"], approved=bool(approve), note=note)  # resume the graph
+    st.session_state.decision = {...}
+    st.rerun()</code></pre></div>
+<p>Notice the split: the click that runs the pipeline stores the result in session state, and the click on Approve (a later rerun) reads it back and resumes the paused LangGraph thread by its id.</p>
+
+<h3>Expensive work happens once</h3>
+<p>Loading 1.5M rows takes seconds. Because <code>retrieval.py</code> caches the DataFrame in a module-level variable, and Streamlit keeps imported modules alive between reruns, only the first question pays. <code>@st.cache_data</code> is Streamlit’s built-in way to get the same effect.</p>
+
+<h3>Shareable links</h3>
+<p><code>st.query_params.get("q")</code> reads <code>?q=...</code> from the URL. The demo pre-fills and runs that question once, guarded by a session flag so it doesn’t re-run on every rerun.</p>
+
+<h3>Testing a UI without a browser</h3>
+<div class="code"><div class="h"><span>headless check</span><button class="cp">Copy</button></div><pre><code class="py">from streamlit.testing.v1 import AppTest
+
+at = AppTest.from_file("demo/app.py", default_timeout=300)
+at.query_params["q"] = "Is the motor ok on April 18, 2020?"
+at.run()
+assert not at.exception
+assert "Air Dryer" in [m.value for m in at.metric]
+[b for b in at.button if "Approve" in b.label][0].click()
+at.run()</code></pre></div>
+<p><code>AppTest</code> runs the script in-process, lets you set inputs and click buttons, and exposes every element. That’s how the demo’s three paths (leak, healthy day, no data) were verified after the merge.</p>
+
+<div class="quiz" data-quiz="m9"></div>
+<div class="pass">Module passed. Module 10 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M10 ============ -->
+<section class="mod band" id="m10" data-title="Evaluation">
+<div class="wrap">
+<div class="kicker">Module 10</div>
+<h2>An honest number beats a flattering one</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">Evaluation is what makes FaultLens credible. It needs real ground truth, cases chosen fairly, metrics that can’t hide failure, and baselines that show whether the machinery earns its keep.</p>
+
+<h3>Positives, negatives and pre-registration</h3>
+<p><b>Positives:</b> 9 cases cut from the 4 documented leaks (whole events, plus sub-windows of the long ones, with varied phrasing). <b>Negative controls:</b> 11 days that should come back “nothing wrong”. The negative rule was written down <i>before</i> any run (outside the reference period, at least 7 days from any failure, spread April–August), so no one could pick days the detector happens to get right. One substitution was made, and documented: a day with only 53 minutes of data was swapped. It had passed, so the swap could only make the test harder.</p>
+
+<h3>The confusion matrix</h3>
+<table class="stack">
+<thead><tr><th></th><th>Predicted anomaly</th><th>Predicted none</th></tr></thead>
+<tbody>
+<tr><td>Real failure</td><td>True positive (TP)</td><td>False negative (FN), a miss</td></tr>
+<tr><td>Healthy</td><td>False positive (FP), a false alarm</td><td>True negative (TN)</td></tr>
+</tbody></table>
+<p><b>Accuracy</b> = (TP + TN) / all. <b>Precision</b> = TP / (TP + FP): when it alarms, how often is it right? <b>Recall</b> = TP / (TP + FN): of the real failures, how many did it catch? Retrieval gets the same treatment on rows: of the rows pulled, what share fall inside the labelled window (precision), and of the labelled rows, what share were pulled (recall).</p>
+
+<h3>Separate the questions you are asking</h3>
+<div class="code"><div class="h"><span>eval/scoring.py</span><button class="cp">Copy</button></div><pre><code class="py">def score_case(case, predicted_subsystem, predicted_failure):
+    positive = case["expected_failure"] != "No anomaly detected"
+    predicted_anomaly = predicted_subsystem not in (None, "None")
+    if positive:
+        failure_ok = predicted_failure == case["expected_failure"]
+        subsystem_ok = predicted_subsystem == case["expected_subsystem"]
+    else:
+        failure_ok = subsystem_ok = not predicted_anomaly
+    return {"detection_correct": predicted_anomaly == positive,   # is something wrong?
+            "diagnosis_correct": failure_ok,                      # did it name the right failure?
+            "subsystem_correct": subsystem_ok}                    # depends on an assumption</code></pre></div>
+
+<h3>Baselines tell you what a number means</h3>
+<table class="stack">
+<thead><tr><th>System</th><th>Diagnosis accuracy</th><th>Detection accuracy</th></tr></thead>
+<tbody>
+<tr><td><b>FaultLens</b></td><td>55%</td><td><b>100%</b> (9/9 caught, 11/11 clean)</td></tr>
+<tr><td>Always says “nothing wrong”</td><td>55%</td><td>55%</td></tr>
+<tr><td>Always says “air leak”</td><td>45%</td><td>45%</td></tr>
+<tr><td>Naive single-shot LLM</td><td colspan="2">script built (<code>eval/baseline.py</code>), not yet run</td></tr>
+</tbody></table>
+<p>Without the trivial rows, “55%” sounds mediocre-but-something. With them, you see it equals doing nothing: the failure <i>type</i> was wrong on all 9 leaks (Module 6). Detection, meanwhile, is perfect. Splitting the metrics shows where the system works and where it doesn’t.</p>
+<p>The LLM baseline sends one call per case with the same window’s sensor data, downsampled to 10-minute means, and no graph or detector. For fairness it uses the same label set and the same scoring code.</p>
+
+<h3>The trap: tuning on the test</h3>
+<p>Adding DV_pressure to the air-leak signature would make the leak cases score. But with only 4 events, that signature would be fitted to the very cases used to grade it, a form of <b>test-set leakage</b>, and the score would mean nothing. The honest move is to report 0/9, explain it, and seek new ground truth.</p>
+
+<h3>Beyond the hand-picked cases</h3>
+<p>Eleven negatives can be lucky. A <b>day-level sweep</b> runs every day from April to August: all 7 failure days alarm, 31% of days within a week of a failure alarm (often <i>before</i> the logged start, possibly a leak building up), and 8.4% of days far from any failure alarm. That last number is the false-alarm rate an operator would actually live with.</p>
+
+<div class="task" data-task="t6">
+<h3>Task: the scoring maths</h3>
+<p>Implement <code>summarize(rows)</code> (counts plus accuracy, precision and recall, rounded to 3, with 0.0 when undefined) and <code>retrieval_precision(retrieved, relevant)</code>.</p>
+</div>
+<div class="quiz" data-quiz="m10"></div>
+<div class="pass">Module passed. Module 11 is unlocked.</div>
+</div></div></section>
+
+<!-- ============ M11 ============ -->
+<section class="mod band" id="m11" data-title="Shipping it">
+<div class="wrap">
+<div class="kicker">Module 11</div>
+<h2>Git, environments and tests keep two people in sync</h2>
+<div class="locked-msg">Pass the previous module to unlock this one.</div>
+<div class="content">
+<p class="lead">The last set of skills isn’t about diagnosis at all. It is what lets a project survive two people, two machines and many months.</p>
+
+<h3>Branches and pull requests</h3>
+<p><code>main</code> always works; nobody commits to it directly. Hamza works on <code>feature/data-graph</code>, Eya on <code>feature/agents</code>. Finished work goes up as a pull request, the other person reviews it, and it merges. Writing <code>Closes #12</code> in the PR description closes that issue automatically on merge; <code>Refs #21</code> links an issue without closing it, which is right when the work is only partly done.</p>
+
+<h3>Merge conflicts</h3>
+<div class="code"><div class="h"><span>terminal</span><button class="cp">Copy</button></div><pre><code class="sh">git fetch --all                     # see what teammates pushed
+git merge origin/main               # bring main into your branch
+# CONFLICT (content): Merge conflict in agents/router.py
+git checkout --ours agents/router.py    # keep your version of this file...
+git add agents/router.py                # ...or hand-edit between &lt;&lt;&lt;&lt;&lt;&lt;&lt; and &gt;&gt;&gt;&gt;&gt;&gt;&gt;
+git commit                              # finishes the merge</code></pre></div>
+<p>A conflict means both sides changed the same lines. Git can’t know which is right, so you decide, ideally by keeping a version that does everything both sides needed. In FaultLens, one router handled every date format the other did, plus times of day. Another lesson from the same day: always <code>git fetch</code> before judging what exists. Working from a stale local <code>main</code> once made the Streamlit demo look unbuilt when it had been merged.</p>
+
+<h3>What never goes in the repo</h3>
+<ul>
+<li><code>.gitignore</code>: data (<code>data/raw/</code>, <code>*.csv</code>), secrets (<code>.env</code>), caches (<code>__pycache__/</code>). The README links to the dataset instead of committing 1.5M rows.</li>
+<li><code>.gitattributes</code>: <code>*.pdf binary</code>. On Windows, git may rewrite line endings in files it thinks are text. Inside a PDF that corrupts the file, so binary files are marked explicitly.</li>
+</ul>
+
+<h3>Environments</h3>
+<p><code>environment.yml</code> pins Python 3.11 and the packages; <code>conda env create -f environment.yml</code> rebuilds it on any machine. <code>conda activate</code> matters more than it looks: it puts the environment’s own compiled libraries (DLLs) first on <code>PATH</code>. On this project’s machine another environment’s DLLs were earlier on <code>PATH</code>, and numpy crashed silently on any matrix multiply until the right folders came first.</p>
+
+<h3>Tests that need no extra tools</h3>
+<div class="code"><div class="h"><span>tests/test_agents.py</span><button class="cp">Copy</button></div><pre><code class="py">class DiagnosisTests(unittest.TestCase):
+    def test_unknown_sensors_are_ignored(self):
+        flag = AnomalyFlag("vibration_motor_3", "2020-01-01T00:00:00", 2.0)
+        self.assertEqual(diagnose([flag]), NO_ANOMALY)
+
+@unittest.skipUnless(HAVE_DATA, "MetroPT CSV not in data/raw/")
+class PipelineTests(unittest.TestCase):
+    def test_leak_day_pauses_for_approval_then_finishes(self):
+        s = start("Were there any air leaks on April 18, 2020?")
+        self.assertTrue(s["awaiting_approval"])
+        final = decide(s["thread_id"], approved=False, note="test")
+        self.assertFalse(final["awaiting_approval"])</code></pre></div>
+<p>Run with <code>python -m unittest discover tests</code>. Fast unit tests check pure logic with fixed inputs; tests that need the 1.5M-row file skip cleanly when it is absent, so a fresh clone still passes.</p>
+
+<div class="quiz" data-quiz="m11"></div>
+<div class="pass">Module passed. The final exam is unlocked.</div>
+</div></div></section>
+
+<!-- ============ FINAL ============ -->
+<section class="mod band final" id="final" data-title="Final exam">
+<div class="wrap">
+<h2>Final exam</h2>
+<div class="locked-msg" style="color:var(--ink)">Pass all eleven modules to unlock the exam.</div>
+<div class="content">
+<p class="lead">Ten questions across the whole course. You need 8 to pass. Wrong answers show an explanation; change them and check again as often as you like.</p>
+<div class="quiz" data-quiz="final"></div>
+<div class="cert" id="cert"><h3>Course complete</h3><p>You can explain every part of FaultLens: the data and the machine, the detector and why it replaced the first one, the graph reasoning and where it fails, the LangGraph pipeline with its human pause, the demo, and an evaluation that reports what is true rather than what flatters.</p></div>
+</div></div></section>
+</main>
+
+<footer>
+  Progress is kept in this browser only. <button id="reset">Reset progress</button>
+  <button id="unlockAll">Unlock everything (review mode)</button>
+</footer>
+
+<script>
+{
+/* ---------------- data ---------------- */
+const MODS = ["m1","m2","m3","m4","m5","m6","m7","m8","m9","m10","m11"];
+const TASK_OF = {m2:"t1", m5:"t2", m6:"t3", m7:"t4", m8:"t5", m10:"t6"};
+
+const QUIZ = {
+m1:[
+ {q:"Why does FaultLens split diagnosis into several small agents instead of one big model call?",o:["It is always more accurate than a single model","Each step leaves inspectable evidence, so you can see where a diagnosis went wrong","Language models cannot read sensor data","It runs faster on a GPU"],a:1,w:"The point is inspectability: which window, which sensors, which graph edge. Accuracy is something you measure, not something the architecture guarantees."},
+ {q:"What does agents/interfaces.py give the team?",o:["The real detection algorithm","A shared contract (AnomalyFlag, DiagnosisResult and function signatures) both sides build against","The Streamlit layout","Database credentials"],a:1,w:"Agreeing on shapes first let Eya build against stubs while Hamza built the real functions, then swap them in with no other changes."},
+ {q:"What is a stub in this project?",o:["A unit test","A fake function with the real signature that returns realistic made-up data","A shortened CSV","A git branch"],a:1,w:"Stubs let downstream code run and be tested before the real upstream implementation exists."},
+ {q:"What happens after FaultLens drafts a recommendation?",o:["It is emailed to maintenance automatically","The run pauses until a person approves or rejects it","It is discarded unless confidence is above 0.7","It retrains the detector"],a:1,w:"The system proposes and people decide. Nothing is final without human approval."}],
+m2:[
+ {q:"diagnose() is annotated `-> DiagnosisResult` but returns a string by mistake. What happens at runtime?",o:["Python raises TypeError","Nothing: hints are not enforced at runtime, though a type checker would flag it","The string is converted automatically","The import fails"],a:1,w:"Type hints document and enable static checking; the interpreter ignores them when running."},
+ {q:"What does `sorted({f.sensor for f in flags})` produce from flags on TP2, TP2 and Oil_level?",o:["['TP2', 'TP2', 'Oil_level']","['Oil_level', 'TP2']","{'TP2': 2, 'Oil_level': 1}","3"],a:1,w:"The set comprehension keeps distinct sensors; sorted() turns the set into an alphabetically ordered list."},
+ {q:"`min(subs, key=rank)` where rank returns (earliest_time, -distinct_sensors). Two subsystems share the earliest time; one has 3 flagged sensors, the other 1. Which wins?",o:["The one with 1 sensor","The one with 3 sensors","Whichever comes first in the dict","It raises an error"],a:1,w:"Tuples compare item by item. Equal times move on to -3 vs -1, and -3 is smaller, so the better-corroborated subsystem wins."},
+ {q:"Why replace `sensor_to_subsystem[flag.sensor]` with `.get(flag.sensor)` plus a skip?",o:["It is faster","Square brackets raise KeyError on a sensor the graph doesn't know; .get returns None so the flag can be ignored","Dicts don't support square brackets","To sort the result"],a:1,w:"The stub sent sensor names like vibration_motor_3; bracket lookup would crash the whole diagnosis."}],
+m3:[
+ {q:"One full day of 10-second readings goes through `.resample('30min').mean()`. Roughly how many rows come out?",o:["8,640","1,440","48","24"],a:2,w:"24 hours × 2 half-hours = 48 bins."},
+ {q:"With a DatetimeIndex, what does `df.loc['2020-04-18 00:00':'2020-04-18 06:00']` include?",o:["Rows from 00:00 up to but not including 06:00","Rows from 00:00 through 06:00 inclusive","Only the row at 00:00","An error: strings can't slice"],a:1,w:"Label-based slices in pandas include both endpoints."},
+ {q:"`s.rolling(240).mean()`: how many leading values are NaN?",o:["0","1","239","240"],a:2,w:"The first full window ends at row 240 (index 239), so the 239 rows before it have no value."},
+ {q:"The router returns '2020-04-18T00:00:00Z' but the index is timezone-naive. Why does retrieve() call .tz_localize(None)?",o:["To convert to Lisbon time","Comparing tz-aware and naive timestamps raises an error, so the zone is stripped first","To round to the nearest minute","It is optional decoration"],a:1,w:"The Z marks UTC (aware). The CSV's timestamps carry no zone, so the two can't be compared until the zone is removed."},
+ {q:"Why does retrieval.py keep the DataFrame in a module-level `_df`?",o:["Global variables are faster than local ones","Loading 1.5M rows takes seconds; caching makes every later question instant","pandas requires it","To share it with other users"],a:1,w:"Load once, slice many times. Streamlit keeps imported modules alive between reruns, so the demo benefits too."}],
+m4:[
+ {q:"Median time between compressor load cycles in MetroPT-3?",o:["About 2 minutes","About 21 minutes","About 3 hours","Once a day"],a:1,w:"Measured on the full dataset: a median of about 21 minutes. That is why 30-minute windows average out normal cycling."},
+ {q:"A digital sensor like COMP averaged over 30 minutes gives 0.35. What does that mean?",o:["The sensor is 35% broken","It was active 35% of the time in that window (its duty fraction)","The reading was 0.35 bar","Nothing; digital sensors can't be averaged"],a:1,w:"The mean of a 0/1 signal is the fraction of time it was 1."},
+ {q:"How does an air leak typically show up?",o:["One very large spike in one sensor","A sustained change: pressure decays faster and the compressor loads more often to compensate","The oil level drops","All sensors read zero"],a:1,w:"Leaks are long-run behavioural shifts, which is why the detector looks at sustained, persistent deviations."},
+ {q:"What does MetroPT-3's failure log say about the four failures?",o:["The failure type and the exact component","The failure type (air leak) and start/end times, but not the component","Only that something failed","The repair cost"],a:1,w:"The component is not stated. FaultLens placing 'air leak' under the Air Control Panel is the team's assumption, and the evaluation treats it as one."}],
+m5:[
+ {q:"Why did the rolling z-score flag healthy days so heavily?",o:["The data was corrupted","After quiet spells the rolling std is tiny, so ordinary compressor start-ups score as extreme","The threshold of 3 is illegal","pandas rolling is buggy"],a:1,w:"Normal cycling is change. A baseline built from the last 40 minutes treats each start-up after idling as a shock."},
+ {q:"How are FaultLens's per-sensor thresholds chosen?",o:["Tuned until the four leaks were caught","The 99.9th percentile of each sensor's |z| in the healthy reference period (at least 3)","A fixed 3 for everything","Picked by the LLM"],a:1,w:"Calibrated only on healthy data, without peeking at failures, so roughly 0.1% of healthy windows cross it."},
+ {q:"What does the persistence rule (at least 2 consecutive windows) buy you?",o:["It catches shorter faults","It suppresses one-off odd half-hours, so a flag means a sustained deviation","It makes z-scores larger","It removes the need for a reference period"],a:1,w:"Fewer false alarms, at the cost of needing an hour of evidence before flagging."},
+ {q:"Why is a fixed reference period better than a rolling baseline for long faults?",o:["It uses less memory","A rolling baseline drifts toward the faulty readings, so a long fault stops looking abnormal; a fixed one can't drift","It needs no data","It is more fashionable"],a:1,w:"This was the 'severity decays during long faults' limitation in the original README."}],
+m6:[
+ {q:"Flags: Oil_level and Oil_temperature at 02:00 (Compressor has 7 sensors). Confidence = min(1, 2/7 + 0.3) is about…",o:["0.29","0.59","0.86","1.0"],a:1,w:"2/7 is about 0.286; plus 0.3 gives about 0.59."},
+ {q:"Why isn't the router's subsystem guess passed into diagnose()?",o:["It is too slow","So a leading question can't bias the diagnosis toward what the user already suspects","The router can't detect subsystems","LangGraph forbids it"],a:1,w:"Diagnosis must be grounded in sensor evidence. The guess is only reported, with a warning when they disagree."},
+ {q:"On the real leaks, the diagnosis said 'Air Dryer / moisture carryover'. Why?",o:["A bug in the graph code","The detector flagged mainly DV_pressure, which the graph files under the Air Dryer, while the air-leak signature sensors barely moved","The leaks were fake","Confidence was too low"],a:1,w:"The reasoning followed the graph correctly. The graph's knowledge (or the leak location) is what's in question."},
+ {q:"Why keep the component graph as a Python dict instead of Neo4j?",o:["Neo4j can't store graphs","At 3 subsystems and 15 sensors a database adds a server to run and nothing a dict can't do","Dicts are a graph database","Licensing"],a:1,w:"Choose tools for the size of the problem. Revisit if the graph grows to many machines."}],
+m7:[
+ {q:"Which regex matches both 'April 18, 2020' and 'april 18 2020' (with case-insensitive matching)?",o:["april \\d{2}, \\d{4}","(april) (\\d{1,2}),? (\\d{4})","\\d{4}-\\d{2}-\\d{2}","april.*"],a:1,w:"\\d{1,2} allows one or two day digits and ,? makes the comma optional. 'april.*' matches but captures nothing useful."},
+ {q:"Why did 'last 24 hours' always return an empty slice in the first router?",o:["The regex was wrong","It measured from the real clock (2026) while the data ends in September 2020","pandas dropped the rows","The CSV was missing"],a:1,w:"The fix made 'now' a parameter; the pipeline passes the dataset's last timestamp."},
+ {q:"In SUBSYSTEM_KEYWORDS, why must 'dryer' appear before 'pressure'?",o:["Alphabetical order is required","The first matching keyword wins, so 'dryer pressure' should land on the Air Dryer, not the pressure rule","Dicts are unordered anyway","It doesn't matter"],a:1,w:"Python dicts keep insertion order, so the order is the priority."}],
+m8:[
+ {q:"What does a LangGraph node return?",o:["The entire new state","Only the keys it changes; LangGraph merges them into the state","The name of the next node","Nothing"],a:1,w:"Partial updates keep nodes small and independent."},
+ {q:"What makes interrupt() possible?",o:["A while-loop waiting for input()","A checkpointer that saves state per thread_id, so the run can stop and later resume","Streamlit session state","A background thread"],a:1,w:"Without a checkpointer there is nothing to resume from."},
+ {q:"How is a paused run continued?",o:["Call start() again with the same question","GRAPH.invoke(Command(resume={...}), config) with the same thread_id","Restart the server","Edit the state file"],a:1,w:"Resuming re-enters the interrupted node, and interrupt() returns the resume value."},
+ {q:"The window has no data. What does the conditional edge after retrieve do?",o:["Raises an error","Routes straight to END, so nothing is diagnosed or awaits approval","Uses yesterday's data","Calls the LLM"],a:1,w:"has_data() returns END when the row count is 0."},
+ {q:"Why isn't the retrieved DataFrame stored in the graph state?",o:["DataFrames can't be in dicts","State is checkpointed every step; ~8,600 × 15 values per step is waste, so detect re-slices from the cache","LangGraph only supports strings","For security"],a:1,w:"Keep state small and serialisable; recompute cheap things."}],
+m9:[
+ {q:"In Streamlit, when does the script run?",o:["Once, at startup","Top to bottom on every user interaction","Only when you call st.run()","In a background loop every second"],a:1,w:"This rerun model is the core idea; session_state is how values survive it."},
+ {q:"st.button('Run diagnosis') returns True…",o:["While the button is held down","On the single rerun right after it was clicked","Forever after the first click","Never; you need a callback"],a:1,w:"That's why the result is stored in st.session_state.stages: the next rerun sees False."},
+ {q:"What does st.stop() do in the demo?",o:["Shuts down the server","Ends the current script run early, e.g. before any results exist","Pauses the LangGraph thread","Clears session state"],a:1,w:"Everything below st.stop() is skipped for that run."},
+ {q:"What does AppTest let you do?",o:["Load-test the server with many users","Run the app script in-process, set inputs, click buttons and assert on elements, all without a browser","Deploy to the cloud","Record a video"],a:1,w:"Fast, scriptable UI checks."}],
+m10:[
+ {q:"FaultLens and 'always say nothing is wrong' both score 55% diagnosis accuracy. What does that tell you?",o:["FaultLens is useless","On naming the failure type it adds nothing over doing nothing, even though its detection is perfect, so you report the two separately","The baseline is broken","Accuracy should be dropped"],a:1,w:"Trivial baselines give numbers meaning, and split metrics show where the system works."},
+ {q:"Why were negative-control days chosen by a rule written before any run?",o:["To save time","So they can't be cherry-picked toward days the detector happens to get right","Because the dataset requires it","To include more failures"],a:1,w:"Pre-registering the selection rule protects the result from your own bias."},
+ {q:"Adding DV_pressure to the air-leak signature would make leak cases score. Why not do it?",o:["It's against pandas rules","It would fit the signature to the same 4 events used to grade it (test-set leakage), so the score would be meaningless","DV_pressure is broken","The graph can't change"],a:1,w:"Honest next step: new ground truth with other failure types."},
+ {q:"Precision of an alarm system with TP=9, FP=3?",o:["0.25","0.75","0.9","1.0"],a:1,w:"9 / (9 + 3) = 0.75."},
+ {q:"Why run a day-level sweep in addition to the 11 negatives?",o:["To make the report longer","Eleven days can be lucky; every day April–August gives the false-alarm rate an operator would actually see (8.4% far from failures)","To train the model","It is required by Streamlit"],a:1,w:"Broader evidence, honestly reported, including the uncomfortable cluster before documented failures."}],
+m11:[
+ {q:"What does 'Closes #12' in a PR description do?",o:["Locks the PR","Closes issue #12 automatically when the PR merges","Deletes branch 12","Nothing"],a:1,w:"Use 'Refs #N' to link without closing, as with the not-yet-run baseline (#21)."},
+ {q:"During a merge, `git checkout --ours agents/router.py` …",o:["Keeps the incoming main version","Keeps the version from the branch you're on, then you git add it","Deletes the file","Aborts the merge"],a:1,w:"--ours is your current branch, --theirs the one being merged in."},
+ {q:"Why mark *.pdf as binary in .gitattributes?",o:["To compress it","So git never rewrites line endings inside it, which would corrupt the file","To hide it from GitHub","Git can't store PDFs otherwise"],a:1,w:"Windows line-ending conversion is fine for text and fatal for binaries."},
+ {q:"Why does `conda activate` matter beyond picking the python.exe?",o:["It doesn't","It puts the environment's own DLLs first on PATH; otherwise numpy can load another environment's libraries and crash","It downloads packages","It sets the Git user"],a:1,w:"This exact silent crash happened on the project's machine."},
+ {q:"The pipeline tests need the 1.5M-row CSV. What do they do on a fresh clone without it?",o:["Fail","Skip cleanly via @unittest.skipUnless, while the pure-logic tests still run","Download it","Pass with fake data"],a:1,w:"Tests should fail for real problems, not for missing local data."}],
+final:[
+ {q:"A healthy day produces 2,466 flags under one detector and 0 under another. Which property of the second explains most of the difference?",o:["It uses a GPU","It averages over windows longer than the duty cycle and compares against a fixed healthy reference","It ignores half the sensors","It uses a lower threshold"],a:1,w:"Aggregation removes normal cycling; a fixed reference prevents both cycling and drift from looking abnormal."},
+ {q:"Which statement about the ground-truth labels is accurate?",o:["The dataset says the leaks were in the Air Control Panel","The dataset gives failure type and times; the subsystem label is the team's assumption","There are 20 documented failures","The labels came from the LLM"],a:1,w:"That is why failure type is the headline metric and subsystem accuracy carries a caveat."},
+ {q:"Flags: TP3 and Reservoirs at 01:00, DV_pressure at 01:00. Air Control Panel has 5 sensors, Air Dryer 3. Which subsystem does diagnose() pick?",o:["Air Dryer, because it has fewer sensors","Air Control Panel: same earliest time, more distinct flagged sensors (2 vs 1)","Neither: it is a tie","Compressor"],a:1,w:"Rank = (earliest time, -distinct sensors). Times tie, and -2 < -1."},
+ {q:"Which change would most directly cause test-set leakage?",o:["Adding more negative controls","Choosing detector thresholds by checking which values catch the four documented leaks","Running the LLM baseline","Splitting metrics"],a:1,w:"Thresholds were deliberately set from healthy data only."},
+ {q:"In LangGraph, what happens to a run between interrupt() and the human's click?",o:["A thread busy-waits","Its state sits in the checkpointer under its thread_id; nothing runs until Command(resume=...)","It times out after 30 seconds","It restarts from the beginning"],a:1,w:"That is why the demo can resume minutes later with stages['thread_id']."},
+ {q:"Why is 'now' a parameter of the router instead of datetime.utcnow()?",o:["Style preference","Historical data needs a reference time, and functions that read the clock are hard to test","utcnow is slow","LangGraph needs it"],a:1,w:"Pass state in; don't reach out for it."},
+ {q:"The demo shows 'You asked about the Compressor, but the evidence points to the Air Dryer'. Which design decision produced that message?",o:["The router's guess feeds diagnose()","The guess is reported only and compared with the evidence-based diagnosis","Streamlit guesses subsystems","The LLM rewrote the question"],a:1,w:"Issue #18's decision: report, don't steer."},
+ {q:"Recall of a detector with TP=9, FN=0, FP=8?",o:["0.53","1.0","0.47","0.9"],a:1,w:"Recall = 9 / (9 + 0) = 1.0. The 8 false alarms hurt precision, not recall."},
+ {q:"Which file is the single entry point the demo, CLI and eval share?",o:["run_pipeline.py","agents/pipeline.py","demo/app.py","agents/interfaces.py"],a:1,w:"run_pipeline.py is just a terminal front end that calls it."},
+ {q:"What is the honest one-line summary of FaultLens's current performance?",o:["Perfect diagnosis on all cases","It reliably tells failure periods from healthy ones, but names the wrong failure type for the documented leaks","It cannot detect anything","It beats every LLM"],a:1,w:"Detection 20/20, failure type 0/9, about 8% false alarms far from failures. Trust the when; treat the what as a lead."}]
+};
+
+const TASKS = {
+t1:{starter:String.raw`component_graph = {
+    "Compressor": {"sensors": ["TP2", "Motor_current", "Oil_temperature"]},
+    "Air Control Panel": {"sensors": ["TP3", "Reservoirs"]},
+    "Air Dryer": {"sensors": ["DV_pressure", "Towers"]},
+}
+
+def invert(graph):
+    """Return {sensor: subsystem}. Raise ValueError if a sensor appears twice."""
+    # your code here
+    pass
+`,tests:String.raw`m = invert(component_graph)
+assert m == {"TP2": "Compressor", "Motor_current": "Compressor", "Oil_temperature": "Compressor",
+             "TP3": "Air Control Panel", "Reservoirs": "Air Control Panel",
+             "DV_pressure": "Air Dryer", "Towers": "Air Dryer"}, f"wrong mapping: {m}"
+try:
+    invert({"A": {"sensors": ["x"]}, "B": {"sensors": ["x"]}})
+except ValueError:
+    pass
+else:
+    raise AssertionError("a sensor listed under two subsystems must raise ValueError")
+assert invert({}) == {}, "an empty graph should give an empty mapping"
+`,solution:String.raw`component_graph = {
+    "Compressor": {"sensors": ["TP2", "Motor_current", "Oil_temperature"]},
+    "Air Control Panel": {"sensors": ["TP3", "Reservoirs"]},
+    "Air Dryer": {"sensors": ["DV_pressure", "Towers"]},
+}
+
+def invert(graph):
+    mapping = {}
+    for subsystem, info in graph.items():
+        for sensor in info["sensors"]:
+            if sensor in mapping:
+                raise ValueError(f"{sensor} is under {mapping[sensor]} and {subsystem}")
+            mapping[sensor] = subsystem
+    return mapping
+`},
+t2:{starter:String.raw`def zscores(values, mean, std):
+    """z-score of each value against a fixed reference mean and std."""
+    # your code here
+
+
+def persistent_flags(z, threshold, min_run):
+    """Indexes i where abs(z[i]) > threshold AND i belongs to a streak
+    of at least min_run consecutive exceeding values."""
+    # your code here
+`,tests:String.raw`assert zscores([10, 12, 8], 10, 2) == [0.0, 1.0, -1.0], zscores([10, 12, 8], 10, 2)
+z = [0, 5, 0, 5, 5, 0, 7, 7, 7, -9]
+got = persistent_flags(z, 4, 2)
+assert got == [3, 4, 6, 7, 8, 9], f"min_run=2: expected [3, 4, 6, 7, 8, 9], got {got}"
+got = persistent_flags(z, 4, 1)
+assert got == [1, 3, 4, 6, 7, 8, 9], f"min_run=1: got {got}"
+got = persistent_flags(z, 4, 3)
+assert got == [6, 7, 8, 9], f"min_run=3: got {got} (|-9| also exceeds, so 6..9 is one streak of 4)"
+assert persistent_flags([], 3, 2) == [], "empty input gives no flags"
+assert persistent_flags([1, 2, 3], 3, 1) == [], "exactly at the threshold does not count: use strictly greater"
+`,solution:String.raw`def zscores(values, mean, std):
+    return [(v - mean) / std for v in values]
+
+
+def persistent_flags(z, threshold, min_run):
+    flags, run = [], []
+    for i in range(len(z) + 1):              # one extra step closes the last streak
+        if i < len(z) and abs(z[i]) > threshold:
+            run.append(i)
+        else:
+            if len(run) >= min_run:
+                flags.extend(run)
+            run = []
+    return flags
+`},
+t3:{starter:String.raw`GRAPH = {
+    "Compressor": ["TP2", "Motor_current", "Oil_temperature", "Oil_level"],
+    "Air Control Panel": ["TP3", "Reservoirs", "LPS"],
+    "Air Dryer": ["DV_pressure", "Towers", "Pressure_switch"],
+}
+SIGNATURES = {
+    "Compressor": {"motor overload": ["Motor_current"], "oil leak": ["Oil_level", "Oil_temperature"]},
+    "Air Control Panel": {"air leak": ["TP3", "Reservoirs", "LPS"]},
+    "Air Dryer": {"moisture carryover": ["DV_pressure"], "tower switching failure": ["Towers", "Pressure_switch"]},
+}
+
+def diagnose(flags):
+    """flags: list of (sensor, timestamp_str, severity). Return (subsystem, failure, confidence):
+      - ("None", "No anomaly detected", 0.0) if no flag is on a sensor in GRAPH
+      - subsystem: the one whose earliest flag is earliest; tie -> more distinct flagged sensors
+      - confidence: round(min(1.0, distinct_flagged / sensors_in_subsystem + 0.3), 2)
+      - failure: the signature in that subsystem overlapping most with the flagged sensors
+    """
+    # your code here
+`,tests:String.raw`assert diagnose([]) == ("None", "No anomaly detected", 0.0), "no flags -> no anomaly"
+assert diagnose([("vibration_9", "2020-04-18T01:00", 5.0)]) == ("None", "No anomaly detected", 0.0), "unknown sensors must be ignored"
+r = diagnose([("Oil_level", "2020-04-18T02:00", 4), ("Oil_temperature", "2020-04-18T02:30", 6), ("TP3", "2020-04-18T03:00", 9)])
+assert r == ("Compressor", "oil leak", 0.8), f"expected ('Compressor', 'oil leak', 0.8), got {r}"
+r = diagnose([("TP3", "2020-04-18T05:00", 4), ("DV_pressure", "2020-04-18T01:00", 9)])
+assert r[0] == "Air Dryer", f"the subsystem that showed symptoms first should win, got {r}"
+assert r == ("Air Dryer", "moisture carryover", 0.63), f"got {r}"
+r = diagnose([("TP3", "2020-04-18T01:00", 4), ("Reservoirs", "2020-04-18T01:00", 4), ("DV_pressure", "2020-04-18T01:00", 9)])
+assert r == ("Air Control Panel", "air leak", 0.97), f"same time: more corroborating sensors should win, got {r}"
+`,solution:String.raw`GRAPH = {
+    "Compressor": ["TP2", "Motor_current", "Oil_temperature", "Oil_level"],
+    "Air Control Panel": ["TP3", "Reservoirs", "LPS"],
+    "Air Dryer": ["DV_pressure", "Towers", "Pressure_switch"],
+}
+SIGNATURES = {
+    "Compressor": {"motor overload": ["Motor_current"], "oil leak": ["Oil_level", "Oil_temperature"]},
+    "Air Control Panel": {"air leak": ["TP3", "Reservoirs", "LPS"]},
+    "Air Dryer": {"moisture carryover": ["DV_pressure"], "tower switching failure": ["Towers", "Pressure_switch"]},
+}
+SENSOR_TO_SUB = {s: sub for sub, sensors in GRAPH.items() for s in sensors}
+
+def diagnose(flags):
+    by_sub = {}
+    for sensor, ts, sev in flags:
+        sub = SENSOR_TO_SUB.get(sensor)
+        if sub is not None:
+            by_sub.setdefault(sub, []).append((sensor, ts, sev))
+    if not by_sub:
+        return ("None", "No anomaly detected", 0.0)
+
+    def rank(sub):
+        fs = by_sub[sub]
+        return (min(ts for _, ts, _ in fs), -len({s for s, _, _ in fs}))
+
+    top = min(by_sub, key=rank)
+    flagged = {s for s, _, _ in by_sub[top]}
+    confidence = round(min(1.0, len(flagged) / len(GRAPH[top]) + 0.3), 2)
+    scores = {mode: len(flagged & set(sig)) for mode, sig in SIGNATURES[top].items()}
+    return (top, max(scores, key=scores.get), confidence)
+`},
+t4:{starter:String.raw`import re
+from datetime import datetime, timedelta
+
+MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
+
+def time_window(question, now):
+    """Return (start, end) datetimes.
+    - '2020-04-18' or 'April 18, 2020' (comma optional, any case): that whole day,
+      from 00:00:00 to 23:59:59
+    - 'last N hours' / 'last N days': from now minus N to now
+    - otherwise: the last 24 hours before now
+    """
+    q = question.lower()
+    # your code here
+`,tests:String.raw`now = datetime(2020, 9, 1, 4, 0, 0)
+d = datetime
+got = time_window("anything on 2020-04-18?", now)
+assert got == (d(2020, 4, 18), d(2020, 4, 18, 23, 59, 59)), f"ISO date: got {got}"
+got = time_window("Was it ok on April 18, 2020?", now)
+assert got == (d(2020, 4, 18), d(2020, 4, 18, 23, 59, 59)), f"'April 18, 2020': got {got}"
+got = time_window("june 6 2020 please", now)
+assert got == (d(2020, 6, 6), d(2020, 6, 6, 23, 59, 59)), f"'june 6 2020' (no comma): got {got}"
+got = time_window("issues in the last 6 hours", now)
+assert got == (d(2020, 8, 31, 22), now), f"last 6 hours: got {got}"
+got = time_window("last 2 days?", now)
+assert got == (d(2020, 8, 30, 4), now), f"last 2 days: got {got}"
+got = time_window("is the motor ok?", now)
+assert got == (d(2020, 8, 31, 4), now), f"no time phrase should mean the last 24 hours, got {got}"
+`,solution:String.raw`import re
+from datetime import datetime, timedelta
+
+MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
+
+def time_window(question, now):
+    q = question.lower()
+    day = None
+    m = re.search(r"\d{4}-\d{2}-\d{2}", q)
+    if m:
+        day = datetime.strptime(m.group(0), "%Y-%m-%d")
+    else:
+        m = re.search(rf"({MONTHS}) (\d{{1,2}}),? (\d{{4}})", q)
+        if m:
+            day = datetime.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%B %d %Y")
+    if day:
+        return day, day + timedelta(days=1) - timedelta(seconds=1)
+
+    m = re.search(r"last (\d+) (hour|day)s?", q)
+    if m:
+        n = int(m.group(1))
+        delta = timedelta(hours=n) if m.group(2) == "hour" else timedelta(days=n)
+        return now - delta, now
+    return now - timedelta(hours=24), now
+`},
+t5:{starter:String.raw`END = "END"
+
+def run(nodes, edges, state, start="route"):
+    """Walk the graph the way LangGraph does.
+    nodes: {name: function(state) -> dict of updates}
+    edges: {name: next_name  OR  function(state) -> next_name}
+    - merge each node's returned dict into the state
+    - if an update contains "__interrupt__", stop and return (state, that_node_name)
+    - when the next node is END, return (state, END)
+    """
+    # your code here
+`,tests:String.raw`nodes = {
+    "route":    lambda s: {"window": "2020-04-18"},
+    "retrieve": lambda s: {"rows": 0 if s["question"] == "no data" else 8663},
+    "detect":   lambda s: {"flags": 47},
+    "approve":  lambda s: {"__interrupt__": "waiting for a human"},
+}
+edges = {
+    "route": "retrieve",
+    "retrieve": lambda s: "detect" if s["rows"] > 0 else END,
+    "detect": "approve",
+    "approve": END,
+}
+state, stopped = run(nodes, edges, {"question": "leak?"})
+assert stopped == "approve", f"should pause at 'approve', stopped at {stopped!r}"
+assert state["flags"] == 47 and state["window"] == "2020-04-18", f"updates must be merged: {state}"
+assert state["question"] == "leak?", "the original state must be kept"
+state, stopped = run(nodes, edges, {"question": "no data"})
+assert stopped == END, f"an empty window must end at END, got {stopped!r}"
+assert "flags" not in state, "detect must not run when there is no data"
+`,solution:String.raw`END = "END"
+
+def run(nodes, edges, state, start="route"):
+    state, current = dict(state), start
+    while current != END:
+        update = nodes[current](state)
+        state.update(update)
+        if "__interrupt__" in update:
+            return state, current
+        nxt = edges[current]
+        current = nxt(state) if callable(nxt) else nxt
+    return state, END
+`},
+t6:{starter:String.raw`def summarize(rows):
+    """rows: list of (expected_anomaly: bool, predicted_anomaly: bool).
+    Return {"tp", "fp", "tn", "fn", "accuracy", "precision", "recall"}.
+    Ratios are rounded to 3 decimals; use 0.0 when a ratio is undefined."""
+    # your code here
+
+
+def retrieval_precision(retrieved, relevant):
+    """retrieved, relevant: sets of row timestamps.
+    Share of retrieved rows that are relevant (0.0 if nothing was retrieved)."""
+    # your code here
+`,tests:String.raw`s = summarize([(True, True)] * 9 + [(False, False)] * 11)
+assert (s["tp"], s["fp"], s["tn"], s["fn"]) == (9, 0, 11, 0), f"counts wrong: {s}"
+assert s["accuracy"] == 1.0 and s["precision"] == 1.0 and s["recall"] == 1.0, f"perfect detector: {s}"
+none = summarize([(True, False)] * 9 + [(False, False)] * 11)
+assert none["accuracy"] == 0.55, f"'always none' should score 0.55 accuracy: {none}"
+assert none["recall"] == 0.0 and none["precision"] == 0.0, f"no predicted positives -> precision 0.0, recall 0.0: {none}"
+mixed = summarize([(True, True), (True, False), (False, True), (False, False)])
+assert mixed == {"tp": 1, "fp": 1, "tn": 1, "fn": 1, "accuracy": 0.5, "precision": 0.5, "recall": 0.5}, mixed
+assert retrieval_precision({1, 2, 3, 4}, {3, 4, 5}) == 0.5
+assert retrieval_precision(set(), {1}) == 0.0
+`,solution:String.raw`def summarize(rows):
+    tp = sum(1 for e, p in rows if e and p)
+    fp = sum(1 for e, p in rows if not e and p)
+    tn = sum(1 for e, p in rows if not e and not p)
+    fn = sum(1 for e, p in rows if e and not p)
+    r = lambda x: round(x, 3)
+    return {"tp": tp, "fp": fp, "tn": tn, "fn": fn,
+            "accuracy": r((tp + tn) / len(rows)) if rows else 0.0,
+            "precision": r(tp / (tp + fp)) if tp + fp else 0.0,
+            "recall": r(tp / (tp + fn)) if tp + fn else 0.0}
+
+
+def retrieval_precision(retrieved, relevant):
+    return len(retrieved & relevant) / len(retrieved) if retrieved else 0.0
+`}
+};
+
+/* ---------------- state ---------------- */
+const KEY = "faultlens-course-v1";
+let S = {passed:{}, quizOk:{}, taskOk:{}, code:{}, fails:{}, answers:{}, review:false};
+const load = d => { if (d && typeof d === "object") S = Object.assign(S, d); };
+try { load(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+window.claude?.hot?.snapshot?.(() => S);
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+/* ---------------- light python highlighter ---------------- */
+const KW = new Set("def return if elif else for in while not and or is None True False import from as class try except raise with lambda pass global yield assert break continue".split(" "));
+function hl(src){
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|[rf]{0,2}"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@\w+)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)(?=\s*\()|(\b[A-Za-z_]\w*\b)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index)); last = re.lastIndex;
+    const t = esc(m[0]);
+    if (m[1]) out += `<span class="tok-c">${t}</span>`;
+    else if (m[2]) out += `<span class="tok-s">${t}</span>`;
+    else if (m[3]) out += `<span class="tok-d">${t}</span>`;
+    else if (m[4]) out += `<span class="tok-n">${t}</span>`;
+    else if (m[5]) out += KW.has(m[0]) ? `<span class="tok-k">${t}</span>` : `<span class="tok-f">${t}</span>`;
+    else out += KW.has(m[0]) ? `<span class="tok-k">${t}</span>` : t;
+  }
+  return out + esc(src.slice(last));
+}
+for (const c of document.querySelectorAll("pre code.py")) c.innerHTML = hl(c.textContent);
+
+for (const b of document.querySelectorAll(".code .cp")) b.addEventListener("click", async () => {
+  const txt = b.closest(".code").querySelector("code").textContent;
+  try { await navigator.clipboard.writeText(txt); b.textContent = "Copied"; } catch (e) { b.textContent = "Copy failed"; }
+  setTimeout(() => b.textContent = "Copy", 1500);
+});
+
+/* ---------------- quizzes ---------------- */
+function renderQuiz(el){
+  const id = el.dataset.quiz, qs = QUIZ[id], isFinal = id === "final";
+  el.innerHTML = `<h3>${isFinal ? "Exam" : "Check your understanding"}</h3>` +
+    qs.map((q, i) => `<div class="q" id="${id}-q${i}"><div class="qt">${i + 1}. ${esc(q.q)}</div>` +
+      q.o.map((o, j) => `<label><input type="radio" name="${id}-q${i}" value="${j}" id="${id}-q${i}-o${j}"><span>${esc(o)}</span></label>`).join("") +
+      `<div class="why">${esc(q.w)}</div></div>`).join("") +
+    `<div class="row"><button class="pri" id="${id}-check">Check answers</button><span class="status" id="${id}-status"></span></div>`;
+  const saved = S.answers[id] || {};
+  for (const [qi, v] of Object.entries(saved)) { const r = $(`${id}-q${qi}-o${v}`); if (r) r.checked = true; }
+  el.addEventListener("change", e => {
+    if (e.target.type !== "radio") return;
+    const qi = e.target.name.split("-q")[1];
+    (S.answers[id] = S.answers[id] || {})[qi] = e.target.value; save();
+  });
+  $(`${id}-check`).addEventListener("click", () => {
+    let right = 0;
+    qs.forEach((q, i) => {
+      const box = $(`${id}-q${i}`), pick = el.querySelector(`input[name="${id}-q${i}"]:checked`);
+      const ok = pick && +pick.value === q.a;
+      box.classList.toggle("right", !!ok); box.classList.toggle("wrong", !ok);
+      if (ok) right++;
+    });
+    const need = isFinal ? 8 : qs.length, st = $(`${id}-status`), ok = right >= need;
+    st.className = "status " + (ok ? "ok" : "bad");
+    st.textContent = ok ? `${right} / ${qs.length}: passed` : `${right} / ${qs.length}: ${isFinal ? "you need 8" : "all must be correct"}. Read the explanations, adjust, and check again.`;
+    if (isFinal) { S.passed.final = ok || S.passed.final; save(); refresh(); return; }
+    S.quizOk[id] = ok; evaluate(id);
+  });
+}
+document.querySelectorAll(".quiz").forEach(renderQuiz);
+
+/* ---------------- tasks (Pyodide) ---------------- */
+let pyPromise = null;
+function getPy(status){
+  if (pyPromise) return pyPromise;
+  status("Loading Python into the page (about 10 MB, first time only)…");
+  pyPromise = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+    s.onload = () => loadPyodide({indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"}).then(res, rej);
+    s.onerror = () => rej(new Error("script blocked"));
+    document.head.appendChild(s);
+  }).catch(e => { pyPromise = null; throw e; });
+  return pyPromise;
+}
+function renderTask(el){
+  const id = el.dataset.task, T = TASKS[id];
+  el.insertAdjacentHTML("beforeend",
+    `<label for="${id}-code" class="note">Your code</label>
+     <textarea id="${id}-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+     <div class="row"><button class="pri" id="${id}-run">Run tests</button>
+     <button id="${id}-reset">Reset code</button>
+     <button id="${id}-sol" hidden>Show a solution</button>
+     <span class="status" id="${id}-st"></span></div>
+     <div class="out" id="${id}-out"></div>`);
+  const ta = $(`${id}-code`), out = $(`${id}-out`), st = $(`${id}-st`);
+  ta.value = S.code[id] ?? T.starter;
+  const showSol = () => { $(`${id}-sol`).hidden = !((S.fails[id] || 0) >= 3); };
+  showSol();
+  if (S.taskOk[id]) { st.className = "status ok"; st.textContent = "Tests passed"; }
+  ta.addEventListener("input", () => { S.code[id] = ta.value; save(); });
+  ta.addEventListener("keydown", e => {
+    if (e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      const a = ta.selectionStart, b = ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + "    " + ta.value.slice(b);
+      ta.selectionStart = ta.selectionEnd = a + 4;
+      S.code[id] = ta.value; save();
+    }
+  });
+  $(`${id}-reset`).addEventListener("click", () => { ta.value = T.starter; S.code[id] = ta.value; save(); });
+  $(`${id}-sol`).addEventListener("click", () => {
+    ta.value = T.solution; S.code[id] = ta.value; save();
+    out.className = "out info"; out.textContent = "A solution is in the editor. Read it line by line, then run the tests to finish the task.";
+  });
+  $(`${id}-run`).addEventListener("click", async () => {
+    const btn = $(`${id}-run`); btn.disabled = true;
+    const say = t => { out.className = "out info"; out.textContent = t; };
+    try {
+      const py = await getPy(say);
+      say("Running tests…");
+      const lines = [];
+      py.setStdout({batched: s => lines.push(s)});
+      const ns = py.globals.get("dict")();
+      try {
+        await py.runPythonAsync(ta.value, {globals: ns});
+        await py.runPythonAsync(T.tests, {globals: ns});
+        S.taskOk[id] = true;
+        out.className = "out ok"; out.textContent = (lines.length ? lines.join("\n") + "\n" : "") + "All tests passed.";
+        st.className = "status ok"; st.textContent = "Tests passed";
+      } catch (err) {
+        S.fails[id] = (S.fails[id] || 0) + 1; S.taskOk[id] = false;
+        const msg = String(err.message || err).trim().split("\n");
+        const tail = msg.slice(-1)[0], where = msg.filter(l => /line \d+/.test(l)).slice(-1)[0] || "";
+        out.className = "out bad";
+        out.textContent = (lines.length ? lines.join("\n") + "\n" : "") + tail.replace(/^AssertionError:?\s*/, "Test failed: ") + (where && !/AssertionError/.test(tail) ? "\n" + where.trim() : "");
+        st.className = "status bad"; st.textContent = `Attempt ${S.fails[id]}` + (S.fails[id] >= 3 ? ": a solution is available" : "");
+        showSol();
+      } finally { ns.destroy?.(); }
+      save(); evaluate(moduleOf(id));
+    } catch (e) {
+      out.className = "out bad";
+      out.textContent = "Python could not load in this viewer. Open docs/FaultLens_Course.html from the repo in Chrome or Edge to run the tasks there.";
+    } finally { btn.disabled = false; }
+  });
+}
+const moduleOf = t => Object.keys(TASK_OF).find(m => TASK_OF[m] === t);
+document.querySelectorAll(".task").forEach(renderTask);
+
+/* ---------------- gating ---------------- */
+function evaluate(m){
+  const t = TASK_OF[m];
+  const ok = !!S.quizOk[m] && (!t || !!S.taskOk[t]);
+  if (ok) S.passed[m] = true;
+  save(); refresh();
+}
+function unlocked(i){ return S.review || i === 0 || !!S.passed[MODS[i - 1]]; }
+function refresh(){
+  const done = MODS.filter(m => S.passed[m]).length;
+  $("pCount").textContent = `${done} / ${MODS.length}`;
+  $("pBar").style.width = (100 * done / MODS.length) + "%";
+  const cur = MODS.find(m => !S.passed[m]);
+  MODS.forEach((m, i) => {
+    const sec = $(m);
+    sec.classList.toggle("locked", !unlocked(i));
+    sec.classList.toggle("passed", !!S.passed[m]);
+  });
+  const allDone = done === MODS.length;
+  $("final").classList.toggle("locked", !(allDone || S.review));
+  $("cert").style.display = S.passed.final ? "block" : "none";
+  $("map").innerHTML = MODS.map((m, i) => {
+    const cls = S.passed[m] ? "done" : (!unlocked(i) ? "locked" : (m === cur ? "cur" : ""));
+    const state = S.passed[m] ? "passed" : (unlocked(i) ? (m === cur ? "you are here" : "open") : "locked");
+    return `<a class="stop ${cls}" href="#${m}"><span class="n">${i + 1}</span><span>${esc($(m).dataset.title)}<small>${state}</small></span></a>`;
+  }).join("") + `<a class="stop ${S.passed.final ? "done" : (allDone ? "cur" : "locked")}" href="#final"><span class="n">★</span><span>Final exam<small>${S.passed.final ? "passed" : (allDone ? "open" : "locked")}</small></span></a>`;
+  $("toc").innerHTML = MODS.map((m, i) => `<a href="#${m}" class="${S.passed[m] ? "done" : ""}">${i + 1}. ${esc($(m).dataset.title)}</a>`).join("") + `<a href="#final" class="${S.passed.final ? "done" : ""}">Final exam</a>`;
+}
+$("reset").addEventListener("click", () => {
+  S = {passed:{}, quizOk:{}, taskOk:{}, code:{}, fails:{}, answers:{}, review:false}; save(); location.hash = ""; location.reload();
+});
+$("unlockAll").addEventListener("click", () => { S.review = !S.review; save(); refresh(); $("unlockAll").textContent = S.review ? "Turn review mode off" : "Unlock everything (review mode)"; });
+$("unlockAll").textContent = S.review ? "Turn review mode off" : "Unlock everything (review mode)";
+refresh();
+
+/* ---------------- anomaly simulator ---------------- */
+{
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const N = 2880, LEAK0 = 1900, LEAK1 = 2500, sig = new Array(N);
+  let t = 0, on = false;
+  while (t < N) {
+    const leak = t >= LEAK0 && t < LEAK1;
+    const len = on ? (leak ? 10 + Math.floor(rnd() * 5) : 6 + Math.floor(rnd() * 3)) : (leak ? 3 + Math.floor(rnd() * 4) : 8 + Math.floor(rnd() * 34));
+    for (let k = 0; k < len && t < N; k++, t++) sig[t] = (on ? 7 : 4) + (rnd() - 0.5) * 0.4;
+    on = !on;
+  }
+  const W = 30, nb = N / W, means = [];
+  for (let b = 0; b < nb; b++) { let s = 0; for (let k = 0; k < W; k++) s += sig[b * W + k]; means.push(s / W); }
+  const refM = means.slice(0, 48), mu = refM.reduce((a, b) => a + b) / 48;
+  const sd = Math.sqrt(refM.reduce((a, b) => a + (b - mu) ** 2, 0) / 47);
+  let method = "A";
+  function flags(thr){
+    const f = [];
+    if (method === "A") {
+      const R = 20;
+      for (let i = R; i < N; i++) {
+        let s = 0, s2 = 0;
+        for (let k = i - R; k < i; k++) { s += sig[k]; s2 += sig[k] * sig[k]; }
+        const m = s / R, v = Math.max(s2 / R - m * m, 1e-6), z = (sig[i] - m) / Math.sqrt(v);
+        if (Math.abs(z) > thr) f.push(i);
+      }
+    } else {
+      const ex = means.map(m => Math.abs((m - mu) / sd) > thr);
+      for (let b = 0; b < nb; b++) {
+        if (!ex[b]) continue;
+        let a = b, c = b; while (a > 0 && ex[a - 1]) a--; while (c < nb - 1 && ex[c + 1]) c++;
+        if (c - a + 1 >= 2) f.push(b * W + W / 2);
+      }
+    }
+    return f;
+  }
+  const svg = $("simSvg");
+  function draw(){
+    const w = svg.clientWidth || 600, h = 220, pad = 28, thr = +$("simT").value;
+    $("simTv").textContent = thr.toFixed(1);
+    const x = i => pad + (w - pad - 8) * i / N, y = v => h - 24 - (v - 3) / 5 * (h - 44);
+    const cs = getComputedStyle(document.body);
+    let d = "";
+    for (let i = 0; i < N; i += 2) d += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(sig[i]).toFixed(1);
+    let mline = "";
+    if (method === "B") means.forEach((m, b) => { mline += (b ? "L" : "M") + x(b * W + W / 2).toFixed(1) + " " + y(m).toFixed(1); });
+    const f = flags(thr);
+    const ticks = f.map(i => `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="6" y2="18" stroke="#e5484d" stroke-width="1.5"/>`).join("");
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML =
+      `<rect x="${x(LEAK0)}" y="20" width="${x(LEAK1) - x(LEAK0)}" height="${h - 44}" fill="#ff9500" opacity=".16"/>` +
+      `<text x="${x(LEAK0) + 6}" y="34" font-size="13" fill="currentColor">leak</text>` +
+      `<line x1="${x(1440)}" x2="${x(1440)}" y1="20" y2="${h - 24}" stroke="currentColor" opacity=".3" stroke-dasharray="3 3"/>` +
+      `<text x="${pad}" y="${h - 6}" font-size="12" fill="currentColor" opacity=".7">day 1 (reference)</text>` +
+      `<text x="${x(1440) + 6}" y="${h - 6}" font-size="12" fill="currentColor" opacity=".7">day 2</text>` +
+      `<path d="${d}" fill="none" stroke="${method === "B" ? "currentColor" : "#23508a"}" stroke-width="1" opacity="${method === "B" ? .25 : .9}"/>` +
+      (method === "B" ? `<path d="${mline}" fill="none" stroke="#2f7de1" stroke-width="2.5"/>` : "") +
+      `<text x="2" y="${y(7) + 4}" font-size="11" fill="currentColor" opacity=".7">7 A</text><text x="2" y="${y(4) + 4}" font-size="11" fill="currentColor" opacity=".7">4 A</text>` +
+      ticks;
+    svg.style.color = cs.color;
+    $("simH").textContent = f.filter(i => i < 1440).length;
+    $("simL").textContent = f.filter(i => i >= LEAK0 && i < LEAK1).length;
+  }
+  const setM = m => { method = m; $("simA").classList.toggle("on", m === "A"); $("simB").classList.toggle("on", m === "B"); draw(); };
+  $("simA").addEventListener("click", () => setM("A"));
+  $("simB").addEventListener("click", () => setM("B"));
+  $("simT").addEventListener("input", draw);
+  const simRO = new ResizeObserver(draw); simRO.observe(svg);
+}
+
+/* ---------------- LangGraph stepper ---------------- */
+{
+  const NODES = ["route", "retrieve", "detect", "diagnose", "recommend", "approve", "END"];
+  const box = $("stp"), stOut = $("stState");
+  let state = {}, at = -1, did = [], timer = null;
+  const render = () => {
+    box.innerHTML = NODES.map((n, i) => `<span class="${i === at ? "on" : (did.includes(i) ? "did" : "")}">${n}</span>` + (i < NODES.length - 1 ? "<em>→</em>" : "")).join("");
+    stOut.textContent = "state = " + JSON.stringify(state, null, 2);
+  };
+  const UPD = {
+    leak: [
+      {parsed: {start: "2020-04-18T00:00:00Z", end: "2020-04-18T23:59:59Z", subsystem: null}},
+      {data_shape: [8663, 15]},
+      {flags: "47 × AnomalyFlag(sensor='DV_pressure', …)"},
+      {diagnosis: "DiagnosisResult('Air Dryer', 'moisture carryover', 0.63)"},
+      {recommendation: "DV_pressure flagged (47 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance."},
+      {"__interrupt__": "waiting for a human decision"}],
+    none: [
+      {parsed: {start: "2021-01-05T00:00:00Z", end: "2021-01-05T23:59:59Z", subsystem: null}},
+      {data_shape: [0, 15], flags: [], diagnosis: null, recommendation: null}]
+  };
+  function play(kind){
+    clearInterval(timer); state = {question: kind === "leak" ? "Were there any air leaks on April 18, 2020?" : "Any issues on January 5, 2021?"};
+    at = -1; did = []; $("stOk").disabled = $("stRej").disabled = true;
+    const ups = UPD[kind]; let k = 0;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = () => {
+      if (at >= 0) did.push(at);
+      if (k < ups.length) {
+        at = k; Object.assign(state, ups[k]);
+        if (ups[k].__interrupt__) { clearInterval(timer); $("stOk").disabled = $("stRej").disabled = false; render(); return; }
+        if (kind === "none" && k === 1) { k++; render(); at = 6; setTimeout(render, reduce ? 0 : 700); clearInterval(timer); return; }
+        k++; render();
+      }
+    };
+    if (reduce) { while (at < ups.length - 1 && !state.__interrupt__ && !(kind === "none" && at === 1)) step(); if (kind === "none") { did.push(1); at = 6; } render(); }
+    else { step(); timer = setInterval(step, 700); }
+  }
+  function decideStep(ok){
+    delete state.__interrupt__;
+    state.decision = {approved: ok, note: ""};
+    did.push(at); at = 6; $("stOk").disabled = $("stRej").disabled = true; render();
+  }
+  $("stRun").addEventListener("click", () => play("leak"));
+  $("stNo").addEventListener("click", () => play("none"));
+  $("stOk").addEventListener("click", () => decideStep(true));
+  $("stRej").addEventListener("click", () => decideStep(false));
+  render();
+}
+}
+</script>
+</body>
+</html>

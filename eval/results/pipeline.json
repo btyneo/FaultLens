@@ -1,0 +1,569 @@
+{
+  "summary": {
+    "n_cases": 20,
+    "n_positive": 9,
+    "n_negative": 11,
+    "diagnosis_accuracy": 55.0,
+    "detection_accuracy": 100.0,
+    "subsystem_accuracy": 55.0,
+    "true_positives": 9,
+    "false_negatives": 0,
+    "true_negatives": 11,
+    "false_positives": 0,
+    "failure_type_correct_on_positives": 0,
+    "mean_retrieval_precision": 1.0,
+    "mean_retrieval_recall": 1.0
+  },
+  "alarm_sweep": {
+    "failure day": {
+      "days": 7,
+      "alarm_days": 7,
+      "alarm_rate_pct": 100.0,
+      "alarm_dates": [
+        "2020-04-18",
+        "2020-05-29",
+        "2020-05-30",
+        "2020-06-05",
+        "2020-06-06",
+        "2020-06-07",
+        "2020-07-15"
+      ]
+    },
+    "within 7d of a failure": {
+      "days": 45,
+      "alarm_days": 14,
+      "alarm_rate_pct": 31.1,
+      "alarm_dates": [
+        "2020-04-12",
+        "2020-04-13",
+        "2020-04-17",
+        "2020-04-19",
+        "2020-04-20",
+        "2020-04-21",
+        "2020-05-26",
+        "2020-05-27",
+        "2020-05-28",
+        "2020-06-03",
+        "2020-06-08",
+        "2020-06-12",
+        "2020-07-21",
+        "2020-07-22"
+      ]
+    },
+    ">7d from any failure": {
+      "days": 95,
+      "alarm_days": 8,
+      "alarm_rate_pct": 8.4,
+      "alarm_dates": [
+        "2020-05-13",
+        "2020-05-14",
+        "2020-05-19",
+        "2020-05-20",
+        "2020-06-22",
+        "2020-06-23",
+        "2020-06-24",
+        "2020-06-25"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "P01",
+      "event": "F1",
+      "question": "Was anything wrong with the air production unit on 18 April 2020?",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 47,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-04-18T00:00:00Z",
+        "end": "2020-04-18T23:59:59Z",
+        "matched_phrase": "18 April 2020"
+      },
+      "rows_retrieved": 8663,
+      "recommendation": "DV_pressure flagged (47 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P02",
+      "event": "F1",
+      "question": "Check the compressor between 2020-04-18 00:00 and 2020-04-18 12:00.",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 23,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-04-18T00:00:00Z",
+        "end": "2020-04-18T12:00:00Z",
+        "matched_phrase": "2020-04-18 00:00 .. 2020-04-18 12:00"
+      },
+      "rows_retrieved": 4305,
+      "recommendation": "DV_pressure flagged (23 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P03",
+      "event": "F1",
+      "question": "Any pressure problems between 2020-04-18 12:00 and 2020-04-18 23:59?",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 24,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-04-18T12:00:00Z",
+        "end": "2020-04-18T23:59:00Z",
+        "matched_phrase": "2020-04-18 12:00 .. 2020-04-18 23:59"
+      },
+      "rows_retrieved": 4352,
+      "recommendation": "DV_pressure flagged (24 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P04",
+      "event": "F2",
+      "question": "Diagnose the unit between 2020-05-29 23:30 and 2020-05-30 06:00.",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 13,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-05-29T23:30:00Z",
+        "end": "2020-05-30T06:00:00Z",
+        "matched_phrase": "2020-05-29 23:30 .. 2020-05-30 06:00"
+      },
+      "rows_retrieved": 2360,
+      "recommendation": "DV_pressure flagged (13 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P05",
+      "event": "F3",
+      "question": "What happened between 2020-06-05 10:00 and 2020-06-07 14:30?",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 97,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-06-05T10:00:00Z",
+        "end": "2020-06-07T14:30:00Z",
+        "matched_phrase": "2020-06-05 10:00 .. 2020-06-07 14:30"
+      },
+      "rows_retrieved": 17315,
+      "recommendation": "DV_pressure flagged (97 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P06",
+      "event": "F3",
+      "question": "Is the motor ok between 2020-06-05 10:00 and 2020-06-05 23:59?",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 28,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-06-05T10:00:00Z",
+        "end": "2020-06-05T23:59:00Z",
+        "matched_phrase": "2020-06-05 10:00 .. 2020-06-05 23:59"
+      },
+      "rows_retrieved": 5079,
+      "recommendation": "DV_pressure flagged (28 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P07",
+      "event": "F3",
+      "question": "Was there an issue on June 6, 2020?",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 41,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-06-06T00:00:00Z",
+        "end": "2020-06-06T23:59:59Z",
+        "matched_phrase": "June 6, 2020"
+      },
+      "rows_retrieved": 7343,
+      "recommendation": "DV_pressure flagged (41 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P08",
+      "event": "F3",
+      "question": "Any faults between 2020-06-07 00:00 and 2020-06-07 14:30?",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Air Dryer",
+      "predicted_failure": "moisture carryover",
+      "confidence": 0.63,
+      "n_flags": 28,
+      "flagged_sensors": [
+        "DV_pressure"
+      ],
+      "router_window": {
+        "start": "2020-06-07T00:00:00Z",
+        "end": "2020-06-07T14:30:00Z",
+        "matched_phrase": "2020-06-07 00:00 .. 2020-06-07 14:30"
+      },
+      "rows_retrieved": 4888,
+      "recommendation": "DV_pressure flagged (28 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "P09",
+      "event": "F4",
+      "question": "Check for air leaks between 2020-07-15 14:30 and 2020-07-15 19:00.",
+      "expected_subsystem": "Air Control Panel",
+      "expected_failure": "air leak",
+      "predicted_subsystem": "Compressor",
+      "predicted_failure": "motor overload",
+      "confidence": 0.44,
+      "n_flags": 2,
+      "flagged_sensors": [
+        "TP2"
+      ],
+      "router_window": {
+        "start": "2020-07-15T14:30:00Z",
+        "end": "2020-07-15T19:00:00Z",
+        "matched_phrase": "2020-07-15 14:30 .. 2020-07-15 19:00"
+      },
+      "rows_retrieved": 1622,
+      "recommendation": "TP2 flagged (2 anomalies) - possible motor overload in the Compressor (confidence 44%). Recommend checking at the next scheduled maintenance.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": false,
+      "subsystem_correct": false
+    },
+    {
+      "id": "N01",
+      "event": null,
+      "question": "Was anything wrong on 5 April 2020?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-04-05T00:00:00Z",
+        "end": "2020-04-05T23:59:59Z",
+        "matched_phrase": "5 April 2020"
+      },
+      "rows_retrieved": 8716,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N02",
+      "event": null,
+      "question": "Any issues with the compressor on 2020-05-08?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-05-08T00:00:00Z",
+        "end": "2020-05-08T23:59:59Z",
+        "matched_phrase": "2020-05-08"
+      },
+      "rows_retrieved": 8118,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N03",
+      "event": null,
+      "question": "Check the air dryer on May 15, 2020.",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-05-15T00:00:00Z",
+        "end": "2020-05-15T23:59:59Z",
+        "matched_phrase": "May 15, 2020"
+      },
+      "rows_retrieved": 8363,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N04",
+      "event": null,
+      "question": "Was the unit healthy on 20 June 2020?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-06-20T00:00:00Z",
+        "end": "2020-06-20T23:59:59Z",
+        "matched_phrase": "20 June 2020"
+      },
+      "rows_retrieved": 8506,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N05",
+      "event": null,
+      "question": "Any pressure problems on 2020-06-29?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-06-29T00:00:00Z",
+        "end": "2020-06-29T23:59:59Z",
+        "matched_phrase": "2020-06-29"
+      },
+      "rows_retrieved": 8677,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N06",
+      "event": null,
+      "question": "Did anything fail on July 5, 2020?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-07-05T00:00:00Z",
+        "end": "2020-07-05T23:59:59Z",
+        "matched_phrase": "July 5, 2020"
+      },
+      "rows_retrieved": 8716,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N07",
+      "event": null,
+      "question": "Is the motor ok on 2020-07-25?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-07-25T00:00:00Z",
+        "end": "2020-07-25T23:59:59Z",
+        "matched_phrase": "2020-07-25"
+      },
+      "rows_retrieved": 6119,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N08",
+      "event": null,
+      "question": "Diagnose the unit on 5 August 2020.",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-08-05T00:00:00Z",
+        "end": "2020-08-05T23:59:59Z",
+        "matched_phrase": "5 August 2020"
+      },
+      "rows_retrieved": 5672,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N09",
+      "event": null,
+      "question": "Any faults on 2020-08-15?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-08-15T00:00:00Z",
+        "end": "2020-08-15T23:59:59Z",
+        "matched_phrase": "2020-08-15"
+      },
+      "rows_retrieved": 6868,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N10",
+      "event": null,
+      "question": "Was anything wrong on August 25, 2020?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-08-25T00:00:00Z",
+        "end": "2020-08-25T23:59:59Z",
+        "matched_phrase": "August 25, 2020"
+      },
+      "rows_retrieved": 6660,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    },
+    {
+      "id": "N11",
+      "event": null,
+      "question": "Were there any issues in the last 24 hours?",
+      "expected_subsystem": "None",
+      "expected_failure": "No anomaly detected",
+      "predicted_subsystem": "None",
+      "predicted_failure": "No anomaly detected",
+      "confidence": 0.0,
+      "n_flags": 0,
+      "flagged_sensors": [],
+      "router_window": {
+        "start": "2020-08-31T03:59:50Z",
+        "end": "2020-09-01T03:59:50Z",
+        "matched_phrase": "last 24 hours"
+      },
+      "rows_retrieved": 6401,
+      "recommendation": "No anomalies detected in this window. No action needed.",
+      "retrieval_precision": 1.0,
+      "retrieval_recall": 1.0,
+      "detection_correct": true,
+      "diagnosis_correct": true,
+      "subsystem_correct": true
+    }
+  ]
+}
