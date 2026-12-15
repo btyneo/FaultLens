@@ -56,7 +56,11 @@ All of this is wired as a LangGraph `StateGraph` in [`agents/pipeline.py`](agent
 ## Running it
 
 ```
+# either conda...
 conda env create -f environment.yml && conda activate faultlens
+# ...or plain Python 3.11 + pip (Windows: .venv\Scripts\activate)
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
 # download MetroPT-3 into data/raw/ (see data/guide.md)
 
 streamlit run demo/app.py                                        # the demo
