@@ -28,7 +28,7 @@ Industrial equipment produces huge volumes of sensor data. When something drifts
 | Towers | Active drying tower indicator | Air Dryer |
 | Pressure_switch | Air dryer pressure switch signal | Air Dryer |
 
-Ground truth comes from the dataset's own documented failure reports: 4 real logged air-leak events with start/end timestamps (4/18, 5/29–5/30, 6/5–6/7, 7/15/2020), each followed by scheduled maintenance.
+Ground truth comes from the dataset's own documented failure reports: 4 real logged air-leak events with start/end timestamps (4/18, 5/29–5/30, 6/5–6/7, 7/15/2020). The log gives the failure *type* only ("Air leak, high stress") — it does not say which component leaked.
 
 ## Architecture
 
@@ -44,9 +44,9 @@ flowchart TD
     H -->|rejected| REC
 ```
 
-- **Router** — parses the question, identifies the relevant time window/subsystem keywords.
+- **Router** — parses the question: explicit dates ("between 2020-05-29 23:30 and 2020-05-30 06:00", "on 18 April 2020") or relative phrases ("last 24 hours", measured back from the end of the dataset). It also notes which subsystem the user asked about, for reporting only — that guess is never fed into the diagnosis, so a leading question can't bias it.
 - **Retrieval** — pulls the relevant sensor slice.
-- **Anomaly detection** — rolling z-score per sensor, window tuned to the compressor's measured ~20-minute duty cycle.
+- **Anomaly detection** — 30-minute sensor means (longer than the compressor's measured ~21-minute duty cycle, so normal load/unload cycling averages out), z-scored against a fixed healthy reference period (Feb–Mar 2020, before any documented failure). Per-sensor thresholds are the 99.9th percentile of the healthy period's own scores, and a sensor must stay over threshold for an hour to be flagged.
 - **Graph reasoning** — traces flagged sensors to a subsystem and likely failure type via the component graph.
 - **Recommendation** — drafts a maintenance action; nothing is final without human approval.
 
@@ -83,11 +83,11 @@ graph TD
     MPG --> F3
     COMPSIG --> F3
 
-    TP3 --> F4[Failure: pressure regulation failure]
-    H1 --> F4
-    RES --> F5[Failure: air leak]
+    H1 --> F4[Failure: pressure regulation failure]
+    CAUD --> F4
+    TP3 --> F5[Failure: air leak]
+    RES --> F5
     LPS --> F5
-    CAUD --> F5
 
     DVP --> F6[Failure: moisture carryover]
     TOW --> F7[Failure: tower switching failure]
@@ -96,10 +96,23 @@ graph TD
 
 ## Evaluation
 
-- 15-20 labeled diagnostic test cases, built from the dataset's real documented failures plus negative controls.
-- **Diagnosis accuracy** — correct module/failure type vs. ground truth.
-- **Retrieval precision** — correct sensor/time window pulled for the question.
-- **Baseline comparison** — same test set run through a naive single-shot LLM (no graph, no tools), gap reported as evidence the structured pipeline does real work.
+```
+python -m eval.run_eval     # full pipeline on all labeled cases -> eval/results/
+python -m eval.baseline     # naive single-shot LLM on the same cases (needs OPENAI_API_KEY)
+```
+
+20 labeled cases (`eval/test_cases.py`): 9 slices of the 4 documented air-leak events, plus 11 negative controls whose selection rule was fixed before any run. A day-by-day sweep from April through August checks false alarms beyond the 11 hand-picked days. Full write-up: [eval/README.md](eval/README.md).
+
+| | Result |
+|---|---|
+| Detection (anomaly vs. none) | 20/20 — all 9 leak cases flagged, all 11 negatives clean |
+| Failure type on leak cases | **0/9** — every leak is attributed to the Air Dryer ("moisture carryover"), not "air leak" |
+| Diagnosis accuracy (headline) | 55% — the same as a trivial "always say nothing is wrong" baseline |
+| Retrieval precision / recall | 1.0 / 1.0 |
+| Alarm rate, days >7d from any failure | 8/95 (8.4%) |
+| Naive LLM baseline | script ready, not yet run (needs an API key) |
+
+In short: the pipeline reliably tells failing days from healthy ones, but its graph names the wrong failure. Details are below and in the eval write-up.
 
 ## Team split
 
@@ -108,10 +121,13 @@ graph TD
 
 ## Known limitations
 
-- Anomaly severity naturally decays during long, sustained faults, since the rolling baseline gradually adapts to the ongoing abnormal readings. A two-pass baseline-freezing fix was attempted but introduced a division-by-near-zero issue on low-variance sensors; a more robust fix (per-sensor-scaled epsilon, or explicit handling of frozen baselines) is a natural v2 extension.
-- Subsystem localization in `diagnose()` is unreliable for leak-type failures. The heuristic picks the subsystem whose earliest flagged sensor fired first, on the assumption that the root cause shows symptoms before the rest of the system reacts. In practice, air leaks cause system-wide stress almost immediately — 9 to 13 of the 15 sensors flag within the same event — so there's little localized signal to find. Validated against all 4 of MetroPT-3's documented air-leak events, the heuristic correctly identified the subsystem/failure type in 1 of 4. The remaining failure modes in the signature table (oil leak, motor overload, valve failure) have no documented ground-truth events in this dataset at all and are unverified domain-knowledge guesses, not empirically validated mappings.
-- Sensor-to-module mapping is grounded in the dataset's own documentation, but severity thresholds required some judgment calls, documented in code comments.
-- The eval set is modest (15-20 cases) given how few real documented failures exist in the data — a deliberate, stated tradeoff, not a large-scale benchmark.
+- **Failure-type attribution is wrong for air leaks (0/9).** Against the healthy reference, every documented leak shows up mainly as a sustained shift in `DV_pressure` (8 of 9 cases; the 4.5-hour F4 window shows only `TP2`). The graph places `DV_pressure` under the Air Dryer, so the diagnosis reads "Air Dryer / moisture carryover". The graph's air-leak signature (`TP3`, `Reservoirs`, `LPS`) almost never fires. We did **not** rewrite the signature to match these events: with only 4 events, a signature fit to them would just be scored on its own training data. Either the leak really was in the dryer circuit or the signature is wrong — the dataset doesn't say which component leaked.
+- **The healthy reference is an assumption.** Feb–Mar 2020 is treated as fault-free only because no failure was logged then.
+- **False alarms concentrate near failures.** 31% of days within a week of a documented failure raise an alarm, many of them *before* the logged start (Apr 12–17, May 26–28). That is consistent with leaks developing before they were logged, but it can't be verified. Days far from any failure alarm 8.4% of the time (May 13–20, Jun 22–25).
+- **Only one failure type has ground truth.** Oil leak, motor overload, valve failure, moisture carryover and tower-switching failure are unverified domain-knowledge guesses; the eval cannot test whether the graph tells them apart.
+- **The previous detector** (rolling z-score on raw 10-second samples) flagged >1,000 points on ordinary healthy days, because it scored every normal compressor load/unload transition, so it could never answer "nothing is wrong". It was replaced; see `agents/anomaly.py`.
+- **Small eval set** (20 cases from 4 real events) — a deliberate, stated tradeoff, not a large-scale benchmark.
+- The LangGraph orchestration, recommendation agent, human-approval step and Streamlit demo are not built yet; `run_pipeline.py` wires the agents as a plain Python sequence.
 
 ## Framing
 

@@ -14,7 +14,7 @@ Agentic diagnostic system over industrial sensor data. Given a plain-English que
 
 ```
 conda env create -f environment.yml
-conda activate component-health-agent
+conda activate faultlens
 ```
 
 If you add a new package, regenerate the file with:
