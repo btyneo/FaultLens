@@ -59,6 +59,28 @@ class DiagnosisTests(unittest.TestCase):
         d = diagnose([AnomalyFlag("TP3", "2020-04-18T02:00:00", 9), AnomalyFlag("DV_pressure", "2020-04-18T01:00:00", 9)])
         self.assertEqual(d.subsystem, "Air Dryer")
 
+    def test_nonstop_compressor_load_means_air_leak_downstream(self):
+        # the compressor flags first, but it is only compensating -> the leak pattern wins
+        d = diagnose([AnomalyFlag("COMP", "2020-04-18T01:00:00", 3.0),
+                      AnomalyFlag("DV_pressure", "2020-04-18T02:00:00", 9)])
+        self.assertEqual((d.subsystem, d.likely_failure), ("Air Control Panel", "air leak"))
+        alone = diagnose([AnomalyFlag("COMP", "2020-04-18T01:00:00", 3.0)])
+        self.assertLess(alone.confidence, d.confidence)
+
+
+class DetectorTests(unittest.TestCase):
+    def loaded_hours(self, comp):
+        from agents.anomaly import loaded_run_hours
+        idx = pd.date_range("2020-04-18", periods=len(comp), freq="10s")
+        return loaded_run_hours(pd.DataFrame({"COMP": comp}, index=idx))
+
+    def test_normal_cycling_never_reaches_an_hour(self):
+        cycle = [0] * 30 + [1] * 96            # 5 min loaded, 16 min unloaded
+        self.assertLess(self.loaded_hours(cycle * 20).max(), 0.1)
+
+    def test_nonstop_load_is_measured_in_hours(self):
+        self.assertAlmostEqual(self.loaded_hours([0] * 6 * 60 * 3).max(), 3.0, places=2)
+
 
 class RecommendationTests(unittest.TestCase):
     def test_no_anomaly_means_no_action(self):

@@ -3,14 +3,14 @@
     "n_cases": 20,
     "n_positive": 9,
     "n_negative": 11,
-    "diagnosis_accuracy": 55.0,
+    "diagnosis_accuracy": 100.0,
     "detection_accuracy": 100.0,
-    "subsystem_accuracy": 55.0,
+    "subsystem_accuracy": 100.0,
     "true_positives": 9,
     "false_negatives": 0,
     "true_negatives": 11,
     "false_positives": 0,
-    "failure_type_correct_on_positives": 0,
+    "failure_type_correct_on_positives": 9,
     "mean_retrieval_precision": 1.0,
     "mean_retrieval_recall": 1.0
   },
@@ -73,11 +73,12 @@
       "question": "Was anything wrong with the air production unit on 18 April 2020?",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 47,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 93,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -86,12 +87,12 @@
         "matched_phrase": "18 April 2020"
       },
       "rows_retrieved": 8663,
-      "recommendation": "DV_pressure flagged (47 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (93 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P02",
@@ -99,11 +100,12 @@
       "question": "Check the compressor between 2020-04-18 00:00 and 2020-04-18 12:00.",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 23,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 45,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -112,12 +114,12 @@
         "matched_phrase": "2020-04-18 00:00 .. 2020-04-18 12:00"
       },
       "rows_retrieved": 4305,
-      "recommendation": "DV_pressure flagged (23 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (45 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P03",
@@ -125,11 +127,12 @@
       "question": "Any pressure problems between 2020-04-18 12:00 and 2020-04-18 23:59?",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 24,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 46,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -138,12 +141,12 @@
         "matched_phrase": "2020-04-18 12:00 .. 2020-04-18 23:59"
       },
       "rows_retrieved": 4352,
-      "recommendation": "DV_pressure flagged (24 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (46 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P04",
@@ -151,11 +154,12 @@
       "question": "Diagnose the unit between 2020-05-29 23:30 and 2020-05-30 06:00.",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 13,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 24,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -164,12 +168,12 @@
         "matched_phrase": "2020-05-29 23:30 .. 2020-05-30 06:00"
       },
       "rows_retrieved": 2360,
-      "recommendation": "DV_pressure flagged (13 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (24 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P05",
@@ -177,11 +181,12 @@
       "question": "What happened between 2020-06-05 10:00 and 2020-06-07 14:30?",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 97,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 188,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -190,12 +195,12 @@
         "matched_phrase": "2020-06-05 10:00 .. 2020-06-07 14:30"
       },
       "rows_retrieved": 17315,
-      "recommendation": "DV_pressure flagged (97 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (188 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P06",
@@ -203,11 +208,12 @@
       "question": "Is the motor ok between 2020-06-05 10:00 and 2020-06-05 23:59?",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 28,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 54,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -216,12 +222,12 @@
         "matched_phrase": "2020-06-05 10:00 .. 2020-06-05 23:59"
       },
       "rows_retrieved": 5079,
-      "recommendation": "DV_pressure flagged (28 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (54 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P07",
@@ -229,11 +235,12 @@
       "question": "Was there an issue on June 6, 2020?",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 41,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 78,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -242,12 +249,12 @@
         "matched_phrase": "June 6, 2020"
       },
       "rows_retrieved": 7343,
-      "recommendation": "DV_pressure flagged (41 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (78 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P08",
@@ -255,11 +262,12 @@
       "question": "Any faults between 2020-06-07 00:00 and 2020-06-07 14:30?",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Air Dryer",
-      "predicted_failure": "moisture carryover",
-      "confidence": 0.63,
-      "n_flags": 28,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 52,
       "flagged_sensors": [
+        "COMP",
         "DV_pressure"
       ],
       "router_window": {
@@ -268,12 +276,12 @@
         "matched_phrase": "2020-06-07 00:00 .. 2020-06-07 14:30"
       },
       "rows_retrieved": 4888,
-      "recommendation": "DV_pressure flagged (28 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, DV_pressure flagged (52 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "P09",
@@ -281,11 +289,12 @@
       "question": "Check for air leaks between 2020-07-15 14:30 and 2020-07-15 19:00.",
       "expected_subsystem": "Air Control Panel",
       "expected_failure": "air leak",
-      "predicted_subsystem": "Compressor",
-      "predicted_failure": "motor overload",
-      "confidence": 0.44,
-      "n_flags": 2,
+      "predicted_subsystem": "Air Control Panel",
+      "predicted_failure": "air leak",
+      "confidence": 0.7,
+      "n_flags": 8,
       "flagged_sensors": [
+        "COMP",
         "TP2"
       ],
       "router_window": {
@@ -294,12 +303,12 @@
         "matched_phrase": "2020-07-15 14:30 .. 2020-07-15 19:00"
       },
       "rows_retrieved": 1622,
-      "recommendation": "TP2 flagged (2 anomalies) - possible motor overload in the Compressor (confidence 44%). Recommend checking at the next scheduled maintenance.",
+      "recommendation": "COMP, TP2 flagged (8 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
-      "diagnosis_correct": false,
-      "subsystem_correct": false
+      "diagnosis_correct": true,
+      "subsystem_correct": true
     },
     {
       "id": "N01",

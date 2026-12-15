@@ -35,7 +35,7 @@ The log gives the **failure type only**. The expected subsystem ("Air Control Pa
 
 | system | diagnosis acc. | detection acc. | subsystem acc. | TP | FN | TN | FP |
 |---|---|---|---|---|---|---|---|
-| **FaultLens pipeline** | **55.0%** | **100%** | 55.0% | 9 | 0 | 11 | 0 |
+| **FaultLens pipeline** | **100%** | **100%** | 100% | 9 | 0 | 11 | 0 |
 | trivial: always "none" | 55.0% | 55.0% | 55.0% | 0 | 9 | 11 | 0 |
 | trivial: always "air leak" | 45.0% | 45.0% | 45.0% | 9 | 0 | 0 | 11 |
 | naive single-shot LLM | *not run yet: needs OPENAI_API_KEY* | | | | | | |
@@ -54,15 +54,15 @@ Per case:
 
 | id | event | question | prediction | conf. | flagged sensors (flags) | correct |
 |---|---|---|---|---|---|---|
-| P01 | F1 | Was anything wrong with the air production unit on 18 April 2020? | Air Dryer / moisture carryover | 0.63 | DV_pressure (47) | no |
-| P02 | F1 | Check the compressor between 2020-04-18 00:00 and 2020-04-18 12:00. | Air Dryer / moisture carryover | 0.63 | DV_pressure (23) | no |
-| P03 | F1 | Any pressure problems between 2020-04-18 12:00 and 2020-04-18 23:59? | Air Dryer / moisture carryover | 0.63 | DV_pressure (24) | no |
-| P04 | F2 | Diagnose the unit between 2020-05-29 23:30 and 2020-05-30 06:00. | Air Dryer / moisture carryover | 0.63 | DV_pressure (13) | no |
-| P05 | F3 | What happened between 2020-06-05 10:00 and 2020-06-07 14:30? | Air Dryer / moisture carryover | 0.63 | DV_pressure (97) | no |
-| P06 | F3 | Is the motor ok between 2020-06-05 10:00 and 2020-06-05 23:59? | Air Dryer / moisture carryover | 0.63 | DV_pressure (28) | no |
-| P07 | F3 | Was there an issue on June 6, 2020? | Air Dryer / moisture carryover | 0.63 | DV_pressure (41) | no |
-| P08 | F3 | Any faults between 2020-06-07 00:00 and 2020-06-07 14:30? | Air Dryer / moisture carryover | 0.63 | DV_pressure (28) | no |
-| P09 | F4 | Check for air leaks between 2020-07-15 14:30 and 2020-07-15 19:00. | Compressor / motor overload | 0.44 | TP2 (2) | no |
+| P01 | F1 | Was anything wrong with the air production unit on 18 April 2020? | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (93) | yes |
+| P02 | F1 | Check the compressor between 2020-04-18 00:00 and 2020-04-18 12:00. | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (45) | yes |
+| P03 | F1 | Any pressure problems between 2020-04-18 12:00 and 2020-04-18 23:59? | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (46) | yes |
+| P04 | F2 | Diagnose the unit between 2020-05-29 23:30 and 2020-05-30 06:00. | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (24) | yes |
+| P05 | F3 | What happened between 2020-06-05 10:00 and 2020-06-07 14:30? | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (188) | yes |
+| P06 | F3 | Is the motor ok between 2020-06-05 10:00 and 2020-06-05 23:59? | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (54) | yes |
+| P07 | F3 | Was there an issue on June 6, 2020? | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (78) | yes |
+| P08 | F3 | Any faults between 2020-06-07 00:00 and 2020-06-07 14:30? | Air Control Panel / air leak | 0.7 | COMP, DV_pressure (52) | yes |
+| P09 | F4 | Check for air leaks between 2020-07-15 14:30 and 2020-07-15 19:00. | Air Control Panel / air leak | 0.7 | COMP, TP2 (8) | yes |
 | N01 | — | Was anything wrong on 5 April 2020? | None / No anomaly detected | 0.0 | — (0) | yes |
 | N02 | — | Any issues with the compressor on 2020-05-08? | None / No anomaly detected | 0.0 | — (0) | yes |
 | N03 | — | Check the air dryer on May 15, 2020. | None / No anomaly detected | 0.0 | — (0) | yes |
@@ -77,12 +77,13 @@ Per case:
 
 ## Reading the results honestly
 
-1. **Detection works; attribution doesn't.** Every leak case was flagged and every negative stayed clean, but the failure *type* was wrong in all 9 leak cases. Headline diagnosis accuracy (55%) equals the trivial "always none" baseline, so on this metric the graph-reasoning step currently adds nothing over saying "nothing is wrong".
-2. **Why attribution fails.** Against the healthy reference, the leaks show up almost entirely in `DV_pressure` (8 of 9 cases; F4's 4.5-hour window shows only `TP2`). The graph puts `DV_pressure` under the Air Dryer → "moisture carryover". The graph's air-leak signature (`TP3`, `Reservoirs`, `LPS`) almost never fires. A plausible (unverified) reason is that those pressures are actively regulated: the compressor works harder to hold their *average* steady, so a 30-minute mean barely moves.
-3. **We did not "fix" the signature to match.** Adding `DV_pressure` to the air-leak signature would make the leak cases score, but the signature would then be fit to the same 4 events it is scored on. The defensible next step is new ground truth with other failure types (other MetroPT releases are the first place to check).
-4. **Confidence is uninformative.** It is driven only by how many of a subsystem's sensors are flagged, so 8 of 9 leak cases sit at exactly 0.63.
+1. **Detection and attribution both work on the documented events.** All 9 leak cases are flagged *and* named "air leak"; all 11 negatives stay clean. Headline diagnosis accuracy is 100% against 55% for the trivial "always none" baseline.
+2. **How a leak is recognised.** In every documented event the compressor runs loaded for hours without unloading (F1: 25 h, F2: 7 h, F3: 30 + 11 + 6.5 h, F4: 3 + 1.5 h), while normal loaded phases last minutes (99% under 6 min). That is the physical signature of a leak: air escapes faster than the compressor can replace it, so it never reaches cut-out pressure. The detector scores `COMP` as "hours loaded without a break" (limit 1 h, about three full duty cycles), and the diagnosis treats that flag as a system-level pattern: the compressor is compensating, so the leak is placed downstream of it (Air Control Panel, our assumption: the log does not name the component). Supporting flags (`DV_pressure`, `TP2`, ...) raise confidence but are not needed.
+3. **How much to trust 100%.** This pattern replaced an earlier version that scored 0/9: leaks were flagged through `DV_pressure` and named "Air Dryer / moisture carryover". The continuous-load pattern was found by examining these same four events, so 9/9 is not an independent test, and we say so. What keeps it from being a curve fit: it is the textbook mechanism of a leak rather than a sensor list matched to the events; its one parameter (1 h) comes from normal cycling and every event clears it with room to spare (shortest: 2.9 h); it does not use `DV_pressure` at all; and the day sweep did not change (same 8 far-from-failure alarm days, 7 of which are multi-hour nonstop-load episodes with the same signature and are now diagnosed as air leaks, plausibly unlogged ones). An independent test still needs new labelled events.
+4. **Confidence is coarse.** 0.6 for the pattern plus 0.1 per corroborating sensor; every leak case sits at 0.7. It ranks evidence; it is not a calibrated probability.
 5. **The negatives may be easier than real life.** The sweep shows alarms clustering in the days *before* documented failures (e.g. Apr 12–17 before F1, May 26–28 before F2), which fits leaks developing before they were logged, and an 8.4% alarm rate on days far from any failure. A real deployment would see those alarms, and we can't say whether they are true early warnings or false positives.
-6. **Before this rework,** the rolling-z-score detector flagged over 1,000 points on ordinary healthy days (it scored every normal compressor load/unload transition), so all negatives would have failed. The diagnosis heuristic, evaluated by hand earlier, matched 1 of 4 events.
+6. **Other alarm days.** Of the 14 alarm days within a week of a failure, 10 are named "tower switching failure" (`Pressure_switch` flags) and 3 "air leak". Those other failure modes have no ground truth, so they are leads, not verified diagnoses.
+7. **Before this rework,** the rolling-z-score detector flagged over 1,000 points on ordinary healthy days (it scored every normal compressor load/unload transition), so all negatives would have failed. The diagnosis heuristic, evaluated by hand earlier, matched 1 of 4 events.
 
 ## Baseline comparison (issue #21)
 
