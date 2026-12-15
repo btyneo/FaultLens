@@ -1,7 +1,34 @@
+"""
+Graph reasoning / diagnosis agent: AnomalyFlags -> DiagnosisResult.
+
+1. Map every flagged sensor to its subsystem via data/graph.py
+   (sensors not in the graph are ignored rather than crashing).
+2. Pick the root-cause subsystem: the one whose first flag came earliest,
+   on the assumption that the root cause shows symptoms before the rest of
+   the system reacts. Ties (common, since flags are 30-min windows) are broken
+   by corroboration: more distinct flagged sensors, then higher total severity.
+3. Confidence rises with corroboration: the share of that subsystem's sensors
+   that are flagged, plus a 0.3 floor for having any evidence at all.
+4. Failure type: the failure mode in that subsystem whose signature sensors
+   overlap most with the flagged sensors.
+
+Design note -- the router's subsystem guess is deliberately NOT an input here
+(see agents/router.py and issue #18). The diagnosis is grounded only in what
+the sensors show, so a leading question ("is the motor ok?") can't bias it.
+"""
+
 from collections import defaultdict
+
 from agents.interfaces import AnomalyFlag, DiagnosisResult
 from data.graph import sensor_to_subsystem, component_graph
 
+NO_ANOMALY = DiagnosisResult(subsystem="None", likely_failure="No anomaly detected", confidence=0.0)
+
+# Signature sensors per failure mode. These are domain-knowledge guesses built
+# from MetroPT's sensor descriptions, NOT learned from data. MetroPT-3 only
+# documents air-leak failures, so every other mode below is unvalidated.
+# ASSUMPTION: the dataset does not say which component leaked; placing
+# "air leak" under the Air Control Panel is our own judgment call.
 failure_signatures = {
     "Compressor": {
         "motor overload": ["Motor_current"],
@@ -20,31 +47,30 @@ failure_signatures = {
 
 
 def diagnose(flags: list[AnomalyFlag]) -> DiagnosisResult:
-    if not flags:
-        return DiagnosisResult(subsystem="None", likely_failure="No anomaly detected", confidence=0.0)
-
     subsystem_flags = defaultdict(list)
-    for flag in flags:
-        subsystem = sensor_to_subsystem[flag.sensor]
-        subsystem_flags[subsystem].append(flag)
+    for flag in flags or []:
+        subsystem = sensor_to_subsystem.get(flag.sensor)
+        if subsystem is not None:
+            subsystem_flags[subsystem].append(flag)
 
-    # root-cause subsystem = earliest flagged sensor, not most flags
-    top_subsystem = min(
-        subsystem_flags,
-        key=lambda s: min(f.timestamp for f in subsystem_flags[s]),
-    )
-    corroborating_flags = subsystem_flags[top_subsystem]
-    flagged_sensors = set(f.sensor for f in corroborating_flags)
+    if not subsystem_flags:
+        return NO_ANOMALY
 
-    distinct_sensors = len(flagged_sensors)
-    total_sensors_in_subsystem = len(component_graph[top_subsystem]["sensors"])
-    confidence = min(1.0, distinct_sensors / total_sensors_in_subsystem + 0.3)
+    def rank(subsystem):
+        fs = subsystem_flags[subsystem]
+        first_seen = min(str(f.timestamp) for f in fs)
+        distinct = len({f.sensor for f in fs})
+        total_severity = sum(f.severity for f in fs)
+        return (first_seen, -distinct, -total_severity)
+
+    top_subsystem = min(subsystem_flags, key=rank)
+    flagged_sensors = {f.sensor for f in subsystem_flags[top_subsystem]}
+
+    total_sensors = len(component_graph[top_subsystem]["sensors"])
+    confidence = min(1.0, len(flagged_sensors) / total_sensors + 0.3)
 
     signatures = failure_signatures[top_subsystem]
-    scores = {
-        mode: len(flagged_sensors & set(sig_sensors))
-        for mode, sig_sensors in signatures.items()
-    }
+    scores = {mode: len(flagged_sensors & set(sensors)) for mode, sensors in signatures.items()}
     likely_failure = max(scores, key=scores.get)
     if scores[likely_failure] == 0:
         likely_failure = component_graph[top_subsystem]["failure_modes"][0]
