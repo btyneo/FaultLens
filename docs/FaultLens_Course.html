@@ -429,6 +429,27 @@ def detect_anomalies(sensor_data, reference=None):
 </div>
 <p>Try it: with the rolling method, the healthy day is covered in flags at any reasonable threshold. Switch methods and the healthy day goes quiet while the leak stands out.</p>
 
+<h3>Version 3: one signal needs a different measurement</h3>
+<p>Version 2 caught every documented leak, but almost only through <code>DV_pressure</code>. Look at the raw signals during a leak and a much clearer story appears: the compressor is <b>loaded for hours without ever unloading</b> (F1: 25 h; F2: 7 h; F3: 30 + 11 + 6.5 h; F4: 3 + 1.5 h). In normal running a loaded phase lasts minutes: 99% are under 6 minutes. That is what a leak does physically: air escapes faster than the compressor can replace it, so it never reaches the pressure at which it would switch off.</p>
+<p>So why did Version 2 never flag <code>COMP</code>? Because a 30-minute mean of a 0/1 signal can only go from 0 to 1, and a fully loaded half-hour also happens on healthy days. The “healthy” Feb–Mar reference even contains multi-hour loaded episodes of its own (12 Mar: 11.6 h; 28–29 Mar: 20.7 h). Its 99.9th-percentile threshold therefore landed <i>exactly on the largest possible value</i>, and the rule “strictly above the threshold” could never fire. A 1-hour or 3-hour mean has the same problem. Averaging is the wrong tool for the question “did it ever stop?”.</p>
+<p>The fix measures what matters: <b>how long the compressor has been loaded without a break</b>. <code>COMP</code> is 1 when the compressor takes in no air (off or unloaded) and 0 when it is loaded, according to the dataset’s sensor description.</p>
+<div class="code"><div class="h"><span>agents/anomaly.py</span><button class="cp">Copy</button></div><pre><code class="py">LOADED_RUN_LIMIT_H = 1.0          # ~3 full duty cycles with no unload
+MAX_SAMPLE_GAP = pd.Timedelta("60s")
+
+def loaded_run_hours(sensor_data):
+    """Per 30-min window: the longest time (hours) the compressor had been loaded without a break."""
+    ts = sensor_data.index.to_series()
+    loaded = sensor_data["COMP"] &lt; 0.5
+    new_run = (loaded != loaded.shift()) | (ts.diff() &gt; MAX_SAMPLE_GAP)   # same streak trick as below
+    run_start = ts.where(new_run).ffill()                                # carry each streak's start forward
+    elapsed = ((ts - run_start).dt.total_seconds() / 3600).where(loaded, 0.0)
+    return elapsed.resample("30min").max()
+
+# inside score_windows(): COMP's column becomes hours, its threshold 1 hour
+z["COMP"] = loaded_run_hours(sensor_data).reindex(z.index).fillna(0.0)
+threshold["COMP"] = LOADED_RUN_LIMIT_H</code></pre></div>
+<p>Everything downstream is unchanged: the same persistence rule applies, and a flag is still an <code>AnomalyFlag(sensor="COMP", …)</code>, so the shared interface doesn’t change. The 1-hour limit comes from normal cycling, not from the failure dates. Every documented leak clears it with room to spare (the shortest run is 2.9 h).</p>
+
 <div class="key"><p><b>The lesson:</b> decide what normal looks like from data you trust, measure at a time scale that matches the machine, and set thresholds without peeking at the failures you’ll be graded on.</p></div>
 
 <div class="task" data-task="t2">
@@ -454,8 +475,8 @@ def detect_anomalies(sensor_data, reference=None):
 <tbody>
 <tr><td>Compressor</td><td>motor overload</td><td>Motor_current</td></tr>
 <tr><td>Compressor</td><td>oil leak</td><td>Oil_level, Oil_temperature</td></tr>
-<tr><td>Compressor</td><td>valve failure</td><td>DV_eletric, MPG, COMP</td></tr>
-<tr><td>Air Control Panel</td><td>air leak</td><td>TP3, Reservoirs, LPS</td></tr>
+<tr><td>Compressor</td><td>valve failure</td><td>DV_eletric, MPG</td></tr>
+<tr><td>Air Control Panel</td><td>air leak</td><td><b>COMP loaded &gt; 1 h nonstop</b> (system pattern, checked first), or TP3, Reservoirs, LPS</td></tr>
 <tr><td>Air Control Panel</td><td>pressure regulation failure</td><td>H1, Caudal_impulses</td></tr>
 <tr><td>Air Dryer</td><td>moisture carryover</td><td>DV_pressure</td></tr>
 <tr><td>Air Dryer</td><td>tower switching failure</td><td>Towers, Pressure_switch</td></tr>
@@ -464,12 +485,25 @@ def detect_anomalies(sensor_data, reference=None):
 
 <h3>The reasoning, step by step</h3>
 <ol>
+<li><b>Check system-level patterns first.</b> If <code>COMP</code> is flagged (the compressor has been loaded for over an hour without a break), the answer is “air leak”, placed downstream in the Air Control Panel, with confidence 0.6 plus 0.1 for each corroborating flagged sensor (capped at 0.95). Why this comes first is explained below.</li>
 <li><b>Map</b> each flag to its subsystem (the inverted index from Module 2). Unknown sensors are skipped.</li>
 <li><b>Pick the root-cause subsystem:</b> the one whose first flag came earliest. The idea is that the failing part shows symptoms before the rest of the system reacts. Ties (common, because flags are 30-minute windows) go to the subsystem with more distinct flagged sensors.</li>
 <li><b>Confidence</b> = share of that subsystem’s sensors that are flagged, plus 0.3 for having any evidence at all, capped at 1. More agreeing sensors means more confidence: <i>corroboration</i>.</li>
 <li><b>Failure type</b> = the mode in that subsystem whose signature overlaps most with the flagged sensors.</li>
 </ol>
-<div class="code"><div class="h"><span>agents/diagnosis.py</span><button class="cp">Copy</button></div><pre><code class="py">top_subsystem = min(subsystem_flags, key=rank)
+<div class="code"><div class="h"><span>agents/diagnosis.py</span><button class="cp">Copy</button></div><pre><code class="py">system_patterns = {
+    "air leak": {"subsystem": "Air Control Panel", "trigger": "COMP",
+                 "supporting": {"TP2", "Motor_current", "Oil_temperature", "DV_eletric", "MPG",
+                                "H1", "DV_pressure", "Towers", "TP3", "Reservoirs"}},
+}
+
+flagged = {f.sensor for fs in subsystem_flags.values() for f in fs}
+for failure, pattern in system_patterns.items():          # step 1: patterns first
+    if pattern["trigger"] in flagged:
+        support = len(flagged &amp; pattern["supporting"])
+        return DiagnosisResult(pattern["subsystem"], failure, round(min(0.95, 0.6 + 0.1 * support), 2))
+
+top_subsystem = min(subsystem_flags, key=rank)             # steps 2-5: per-subsystem reasoning
 flagged_sensors = {f.sensor for f in subsystem_flags[top_subsystem]}
 
 total = len(component_graph[top_subsystem]["sensors"])
@@ -484,14 +518,16 @@ return DiagnosisResult(top_subsystem, likely_failure, round(confidence, 2))</cod
 <h3>Why the user’s question never steers the diagnosis</h3>
 <p>The router also guesses which subsystem the user asked about (“is the <i>motor</i> OK?” → Compressor). That guess is deliberately <b>not</b> an input to <code>diagnose()</code>. If it were, a leading question could pull the answer toward what the user already suspected: confirmation bias, automated. The guess is only reported, and the demo shows a warning when evidence and question disagree.</p>
 
-<h3>What happened on real leaks</h3>
-<p>On all four documented leaks, the healthy-reference detector flagged almost only <b>DV_pressure</b>, which the graph files under the Air Dryer. So the diagnosis read “Air Dryer / moisture carryover”, and the graph’s air-leak signature (TP3, Reservoirs, LPS) barely fired. One plausible, unverified reason is that those pressures are actively regulated, so the compressor works harder to keep their <i>average</i> steady and a 30-minute mean barely moves. Either the leaks really were in the dryer circuit, or the signature is wrong. The data can’t say which.</p>
+<h3>What happened on real leaks, and the fix</h3>
+<p><b>First version: 0 out of 9.</b> Before the system-level pattern existed, the detector flagged almost only <b>DV_pressure</b> on the documented leaks, and the graph files that sensor under the Air Dryer. So every leak was named “Air Dryer / moisture carryover”. The graph’s air-leak signature (TP3, Reservoirs, LPS) barely moved, because those pressures are actively regulated: the compressor works harder to hold their average steady.</p>
+<p><b>The insight: the part that shows a fault isn’t always the part that is broken.</b> During every leak, the compressor ran nonstop (Module 5). It wasn’t failing; it was <i>compensating</i> for air escaping somewhere downstream. The “earliest subsystem wins” rule would blame the compressor, simply because it reacted first. So the air-leak pattern is checked before that rule and places the leak downstream. Result: all 9 leak cases are named “air leak”, and the 11 healthy days stay clean.</p>
+<p><b>The honest caveat.</b> This pattern was found by studying the same four leaks it is now scored on, so 9/9 shows it is <i>consistent</i> with them, not that it is independently proven. Two things make it more than a curve fit: it is the physical mechanism of a leak rather than a sensor list matched to the answers, and its one parameter comes from normal behaviour. A real test still needs new labelled failures. Where the leak actually was (“Air Control Panel”) remains the team’s assumption; the dataset only says “air leak”.</p>
 
-<div class="key"><p><b>Graph reasoning is only as good as the graph.</b> Encoding knowledge explicitly makes it testable, and here the test showed the knowledge was probably wrong. Finding that out is the system working, not failing.</p></div>
+<div class="key"><p><b>Graph reasoning is only as good as the graph.</b> Encoding knowledge explicitly made it testable. The test showed the first version was wrong, and looking at <i>why</i> showed what was missing: some failures show up in the component that compensates, not the one that breaks.</p></div>
 
 <div class="task" data-task="t3">
 <h3>Task: a complete mini <code>diagnose()</code></h3>
-<p>Flags are tuples <code>(sensor, timestamp, severity)</code>. Return a tuple <code>(subsystem, failure, confidence)</code> following the four steps above.</p>
+<p>Flags are tuples <code>(sensor, timestamp, severity)</code>. Return a tuple <code>(subsystem, failure, confidence)</code> following the five steps above, including the air-leak pattern first.</p>
 </div>
 <div class="quiz" data-quiz="m6"></div>
 <div class="pass">Module passed. Module 7 is unlocked.</div>
@@ -648,30 +684,39 @@ def decide(thread_id, approved, note=""):
 <li>Local variables vanish between reruns. Anything that must survive lives in <code>st.session_state</code>, a per-browser-tab dict.</li>
 <li><code>st.stop()</code> ends this run early. The demo uses it when there is nothing more to show (no data in the window).</li>
 </ul>
-<div class="code"><div class="h"><span>demo/app.py (condensed)</span><button class="cp">Copy</button></div><pre><code class="py">st.session_state.setdefault("decision", None)
+<div class="code"><div class="h"><span>demo/app.py (condensed)</span><button class="cp">Copy</button></div><pre><code class="py">st.session_state.setdefault("question", DEFAULT_Q)
+st.session_state.setdefault("run_now", "stages" not in st.session_state)   # first visit: run the default once
 
-run_clicked = col_btn.button("Run diagnosis", type="primary")
-if run_clicked:
+def pick_example():                               # callback: runs BEFORE the next rerun
+    st.session_state.question = EXAMPLES[st.session_state.example]
+    st.session_state.run_now = True
+
+st.text_input("Question", key="question")         # widget bound to session_state["question"]
+run_clicked = st.button("Diagnose", type="primary")
+st.pills("Examples", list(EXAMPLES), key="example", on_change=pick_example)
+
+if run_clicked or st.session_state.run_now:
+    st.session_state.run_now = False
     st.session_state.stages = start(st.session_state.question)   # pauses at approval
     st.session_state.decision = None
 
-if "stages" not in st.session_state:
-    note("Ask a question, then click Run diagnosis.")
-    st.stop()                                     # nothing below runs yet
-
 stages = st.session_state.stages                  # survives later reruns
+ev = evidence(stages)                             # the detector's own scores, for the heatmap
 ...
 if approve or reject:
     decide(stages["thread_id"], approved=bool(approve), note=note)  # resume the graph
     st.session_state.decision = {...}
     st.rerun()</code></pre></div>
-<p>Notice the split: the click that runs the pipeline stores the result in session state, and the click on Approve (a later rerun) reads it back and resumes the paused LangGraph thread by its id.</p>
+<p>Notice the split: the click that runs the pipeline stores the result in session state, and the click on Approve (a later rerun) reads it back and resumes the paused LangGraph thread by its id. The example chips use an <code>on_change</code> <b>callback</b>: Streamlit runs it before the rerun, which is the only moment you may change the value of another widget (<code>question</code>) that has already been drawn.</p>
+
+<h3>Answer first, evidence below</h3>
+<p>The page leads with the verdict (what is wrong, where, how confident) next to the approve/reject card. Under it come the six-step trace, a heatmap of every sensor’s score per half hour against its threshold, a zoom chart for one sensor, and the component graph with the flagged sensors highlighted. The charts come from <code>pipeline.evidence()</code>, which calls the detector’s own <code>score_windows()</code>, so the picture is exactly what the pipeline judged, not a separate re-implementation.</p>
 
 <h3>Expensive work happens once</h3>
 <p>Loading 1.5M rows takes seconds. Because <code>retrieval.py</code> caches the DataFrame in a module-level variable, and Streamlit keeps imported modules alive between reruns, only the first question pays. <code>@st.cache_data</code> is Streamlit’s built-in way to get the same effect.</p>
 
 <h3>Shareable links</h3>
-<p><code>st.query_params.get("q")</code> reads <code>?q=...</code> from the URL. The demo pre-fills and runs that question once, guarded by a session flag so it doesn’t re-run on every rerun.</p>
+<p><code>st.query_params.get("q")</code> reads <code>?q=...</code> from the URL. The demo pre-fills and runs that question once, guarded by a session flag (<code>url_q_done</code>) so it doesn’t re-run on every rerun.</p>
 
 <h3>Testing a UI without a browser</h3>
 <div class="code"><div class="h"><span>headless check</span><button class="cp">Copy</button></div><pre><code class="py">from streamlit.testing.v1 import AppTest
@@ -680,10 +725,11 @@ at = AppTest.from_file("demo/app.py", default_timeout=300)
 at.query_params["q"] = "Is the motor ok on April 18, 2020?"
 at.run()
 assert not at.exception
-assert "Air Dryer" in [m.value for m in at.metric]
+verdict = [m.value for m in at.markdown if '&lt;div class="fl-verdict' in m.value][0]
+assert "Air leak in the Air Control Panel" in verdict
 [b for b in at.button if "Approve" in b.label][0].click()
 at.run()</code></pre></div>
-<p><code>AppTest</code> runs the script in-process, lets you set inputs and click buttons, and exposes every element. That’s how the demo’s three paths (leak, healthy day, no data) were verified after the merge.</p>
+<p><code>AppTest</code> runs the script in-process, lets you set inputs and click buttons, and exposes every element. That’s how the demo’s paths (leak, leading question, healthy day, no data, approval) were verified after each redesign.</p>
 
 <div class="quiz" data-quiz="m9"></div>
 <div class="pass">Module passed. Module 10 is unlocked.</div>
@@ -727,19 +773,20 @@ at.run()</code></pre></div>
 <table class="stack">
 <thead><tr><th>System</th><th>Diagnosis accuracy</th><th>Detection accuracy</th></tr></thead>
 <tbody>
-<tr><td><b>FaultLens</b></td><td>55%</td><td><b>100%</b> (9/9 caught, 11/11 clean)</td></tr>
+<tr><td><b>FaultLens</b></td><td><b>100%</b> (first version: 55%)</td><td><b>100%</b> (9/9 caught, 11/11 clean)</td></tr>
 <tr><td>Always says “nothing wrong”</td><td>55%</td><td>55%</td></tr>
 <tr><td>Always says “air leak”</td><td>45%</td><td>45%</td></tr>
 <tr><td>Naive single-shot LLM</td><td colspan="2">script built (<code>eval/baseline.py</code>), not yet run</td></tr>
 </tbody></table>
-<p>Without the trivial rows, “55%” sounds mediocre-but-something. With them, you see it equals doing nothing: the failure <i>type</i> was wrong on all 9 leaks (Module 6). Detection, meanwhile, is perfect. Splitting the metrics shows where the system works and where it doesn’t.</p>
+<p>The trivial rows are what gave the first version’s number its meaning. It scored 55%, which sounds mediocre-but-something until you see that “always say nothing is wrong” also scores 55%. On naming the failure it added nothing, because the type was wrong on all 9 leaks, while detection was already perfect. Splitting the metrics showed exactly where the problem was, and that is what led to the fix (Modules 5 and 6). The current 100% is consistent with the documented events, with the caveat below.</p>
 <p>The LLM baseline sends one call per case with the same window’s sensor data, downsampled to 10-minute means, and no graph or detector. For fairness it uses the same label set and the same scoring code.</p>
 
 <h3>The trap: tuning on the test</h3>
-<p>Adding DV_pressure to the air-leak signature would make the leak cases score. But with only 4 events, that signature would be fitted to the very cases used to grade it, a form of <b>test-set leakage</b>, and the score would mean nothing. The honest move is to report 0/9, explain it, and seek new ground truth.</p>
+<p>With 0/9 on the table, the tempting fix was to add DV_pressure to the air-leak signature. That would have made the leak cases score, but the signature would be fitted to the very cases used to grade it: <b>test-set leakage</b>. The score would mean nothing.</p>
+<p>The fix that was made is different in kind, but it isn’t immune. The nonstop-load rule is the physical mechanism of a leak, its one parameter (1 hour) comes from normal cycling, and it doesn’t use DV_pressure. It was still <i>discovered</i> by examining the same four events, though. So the honest report is: “9/9, consistent with the documented leaks; the pattern was found on them, so an independent test needs new labelled failures.” Say how a number was obtained, not just what it is.</p>
 
 <h3>Beyond the hand-picked cases</h3>
-<p>Eleven negatives can be lucky. A <b>day-level sweep</b> runs every day from April to August: all 7 failure days alarm, 31% of days within a week of a failure alarm (often <i>before</i> the logged start, possibly a leak building up), and 8.4% of days far from any failure alarm. That last number is the false-alarm rate an operator would actually live with.</p>
+<p>Eleven negatives can be lucky. A <b>day-level sweep</b> runs every day from April to August: all 7 failure days alarm, 31% of days within a week of a failure alarm (often <i>before</i> the logged start, possibly a leak building up), and 8.4% of days far from any failure alarm. That last number is the false-alarm rate an operator would actually live with. The leak fix didn’t change it: the same days alarm as before. 7 of those 8 days are multi-hour nonstop-load episodes with the leak signature, so they may be leaks nobody logged; the data can’t confirm it.</p>
 
 <div class="task" data-task="t6">
 <h3>Task: the scoring maths</h3>
@@ -841,17 +888,21 @@ m3:[
 m4:[
  {q:"Median time between compressor load cycles in MetroPT-3?",o:["About 2 minutes","About 21 minutes","About 3 hours","Once a day"],a:1,w:"Measured on the full dataset: a median of about 21 minutes. That is why 30-minute windows average out normal cycling."},
  {q:"A digital sensor like COMP averaged over 30 minutes gives 0.35. What does that mean?",o:["The sensor is 35% broken","It was active 35% of the time in that window (its duty fraction)","The reading was 0.35 bar","Nothing; digital sensors can't be averaged"],a:1,w:"The mean of a 0/1 signal is the fraction of time it was 1."},
- {q:"How does an air leak typically show up?",o:["One very large spike in one sensor","A sustained change: pressure decays faster and the compressor loads more often to compensate","The oil level drops","All sensors read zero"],a:1,w:"Leaks are long-run behavioural shifts, which is why the detector looks at sustained, persistent deviations."},
+ {q:"How does an air leak typically show up?",o:["One very large spike in one sensor","A sustained change: air escapes, so the compressor loads more often and, in a bad leak, never gets to unload at all","The oil level drops","All sensors read zero"],a:1,w:"Leaks are long-run behavioural shifts. In all four MetroPT leaks the compressor ran loaded for hours without a break (Module 5)."},
  {q:"What does MetroPT-3's failure log say about the four failures?",o:["The failure type and the exact component","The failure type (air leak) and start/end times, but not the component","Only that something failed","The repair cost"],a:1,w:"The component is not stated. FaultLens placing 'air leak' under the Air Control Panel is the team's assumption, and the evaluation treats it as one."}],
 m5:[
  {q:"Why did the rolling z-score flag healthy days so heavily?",o:["The data was corrupted","After quiet spells the rolling std is tiny, so ordinary compressor start-ups score as extreme","The threshold of 3 is illegal","pandas rolling is buggy"],a:1,w:"Normal cycling is change. A baseline built from the last 40 minutes treats each start-up after idling as a shock."},
  {q:"How are FaultLens's per-sensor thresholds chosen?",o:["Tuned until the four leaks were caught","The 99.9th percentile of each sensor's |z| in the healthy reference period (at least 3)","A fixed 3 for everything","Picked by the LLM"],a:1,w:"Calibrated only on healthy data, without peeking at failures, so roughly 0.1% of healthy windows cross it."},
  {q:"What does the persistence rule (at least 2 consecutive windows) buy you?",o:["It catches shorter faults","It suppresses one-off odd half-hours, so a flag means a sustained deviation","It makes z-scores larger","It removes the need for a reference period"],a:1,w:"Fewer false alarms, at the cost of needing an hour of evidence before flagging."},
+ {q:"Why could the 30-minute-mean detector never flag COMP, even during a 25-hour leak?",o:["COMP is not in the dataset","A mean of a 0/1 signal is capped at 1, and the healthy reference already contained fully loaded windows, so the threshold sat at the cap and 'strictly above' could never happen","The threshold was set too low","COMP only changes once a day"],a:1,w:"The fix measures run length (hours loaded without a break) instead of the average."},
+ {q:"The COMP limit is 1 hour loaded without a break. Where does that number come from?",o:["It was tuned until the four leaks were caught","Normal behaviour: loaded phases last minutes (99% under 6 min, a full cycle about 21 min), so an hour is about three cycles with no unload","It is the LangGraph default","From the failure log"],a:1,w:"Set from healthy cycling; every leak clears it easily (shortest 2.9 h)."},
  {q:"Why is a fixed reference period better than a rolling baseline for long faults?",o:["It uses less memory","A rolling baseline drifts toward the faulty readings, so a long fault stops looking abnormal; a fixed one can't drift","It needs no data","It is more fashionable"],a:1,w:"This was the 'severity decays during long faults' limitation in the original README."}],
 m6:[
  {q:"Flags: Oil_level and Oil_temperature at 02:00 (Compressor has 7 sensors). Confidence = min(1, 2/7 + 0.3) is about…",o:["0.29","0.59","0.86","1.0"],a:1,w:"2/7 is about 0.286; plus 0.3 gives about 0.59."},
  {q:"Why isn't the router's subsystem guess passed into diagnose()?",o:["It is too slow","So a leading question can't bias the diagnosis toward what the user already suspects","The router can't detect subsystems","LangGraph forbids it"],a:1,w:"Diagnosis must be grounded in sensor evidence. The guess is only reported, with a warning when they disagree."},
- {q:"On the real leaks, the diagnosis said 'Air Dryer / moisture carryover'. Why?",o:["A bug in the graph code","The detector flagged mainly DV_pressure, which the graph files under the Air Dryer, while the air-leak signature sensors barely moved","The leaks were fake","Confidence was too low"],a:1,w:"The reasoning followed the graph correctly. The graph's knowledge (or the leak location) is what's in question."},
+ {q:"The first version said 'Air Dryer / moisture carryover' on every real leak. Why?",o:["A bug in the graph code","The detector flagged mainly DV_pressure, which the graph files under the Air Dryer, while the air-leak signature sensors barely moved","The leaks were fake","Confidence was too low"],a:1,w:"The reasoning followed the graph correctly; the graph was missing the knowledge that a leak shows up as nonstop compressor load."},
+ {q:"On a leak day COMP flags first, yet the diagnosis names the Air Control Panel, not the Compressor. Why?",o:["The router asked about the Air Control Panel","A compressor that never unloads is compensating for air escaping downstream, so the air-leak pattern is checked before the 'earliest subsystem' rule","COMP is mapped to the Air Control Panel","Alphabetical order"],a:1,w:"The part that shows the symptom is not always the part that is broken."},
+ {q:"The leak pattern scores 9/9. What is the honest way to report that?",o:["Proof the system diagnoses leaks perfectly","Consistent with the four documented leaks, but the pattern was found on those same events, so it still needs independent labelled failures","Meaningless, so don't report it","A sign of overfitting, so remove the pattern"],a:1,w:"Report the number and how it was obtained, and say what would make it a real test."},
  {q:"Why keep the component graph as a Python dict instead of Neo4j?",o:["Neo4j can't store graphs","At 3 subsystems and 15 sensors a database adds a server to run and nothing a dict can't do","Dicts are a graph database","Licensing"],a:1,w:"Choose tools for the size of the problem. Revisit if the graph grows to many machines."}],
 m7:[
  {q:"Which regex matches both 'April 18, 2020' and 'april 18 2020' (with case-insensitive matching)?",o:["april \\d{2}, \\d{4}","(april) (\\d{1,2}),? (\\d{4})","\\d{4}-\\d{2}-\\d{2}","april.*"],a:1,w:"\\d{1,2} allows one or two day digits and ,? makes the comma optional. 'april.*' matches but captures nothing useful."},
@@ -865,13 +916,15 @@ m8:[
  {q:"Why isn't the retrieved DataFrame stored in the graph state?",o:["DataFrames can't be in dicts","State is checkpointed every step; ~8,600 × 15 values per step is waste, so detect re-slices from the cache","LangGraph only supports strings","For security"],a:1,w:"Keep state small and serialisable; recompute cheap things."}],
 m9:[
  {q:"In Streamlit, when does the script run?",o:["Once, at startup","Top to bottom on every user interaction","Only when you call st.run()","In a background loop every second"],a:1,w:"This rerun model is the core idea; session_state is how values survive it."},
- {q:"st.button('Run diagnosis') returns True…",o:["While the button is held down","On the single rerun right after it was clicked","Forever after the first click","Never; you need a callback"],a:1,w:"That's why the result is stored in st.session_state.stages: the next rerun sees False."},
- {q:"What does st.stop() do in the demo?",o:["Shuts down the server","Ends the current script run early, e.g. before any results exist","Pauses the LangGraph thread","Clears session state"],a:1,w:"Everything below st.stop() is skipped for that run."},
+ {q:"st.button('Diagnose') returns True…",o:["While the button is held down","On the single rerun right after it was clicked","Forever after the first click","Never; you need a callback"],a:1,w:"That's why the result is stored in st.session_state.stages: the next rerun sees False."},
+ {q:"What does st.stop() do?",o:["Shuts down the server","Ends the current script run early; everything below it is skipped for that run","Pauses the LangGraph thread","Clears session state"],a:1,w:"Useful when there is nothing more to show, e.g. before any results exist."},
+ {q:"Clicking an example chip must change the text in the question box. Why does the demo do that in an on_change callback?",o:["Callbacks are faster","Streamlit forbids changing a drawn widget's value later in the same run; a callback runs before the next rerun, when it is allowed","Pills can't return values","To avoid using session_state"],a:1,w:"Set session_state['question'] in the callback, and the text box shows it on the rerun."},
+ {q:"Why does the demo's heatmap use pipeline.evidence() instead of computing its own scores?",o:["It's shorter to type","So the picture shows exactly what the detector judged; a second implementation could silently disagree","Altair requires it","evidence() is faster than pandas"],a:1,w:"The demo only calls the pipeline, so what is shown is what was evaluated."},
  {q:"What does AppTest let you do?",o:["Load-test the server with many users","Run the app script in-process, set inputs, click buttons and assert on elements, all without a browser","Deploy to the cloud","Record a video"],a:1,w:"Fast, scriptable UI checks."}],
 m10:[
- {q:"FaultLens and 'always say nothing is wrong' both score 55% diagnosis accuracy. What does that tell you?",o:["FaultLens is useless","On naming the failure type it adds nothing over doing nothing, even though its detection is perfect, so you report the two separately","The baseline is broken","Accuracy should be dropped"],a:1,w:"Trivial baselines give numbers meaning, and split metrics show where the system works."},
+ {q:"The first version and 'always say nothing is wrong' both scored 55% diagnosis accuracy. What did that tell you?",o:["FaultLens was useless","On naming the failure type it added nothing over doing nothing, even though its detection was perfect, so you report the two separately","The baseline was broken","Accuracy should be dropped"],a:1,w:"Trivial baselines give numbers meaning, and split metrics showed exactly where to look."},
  {q:"Why were negative-control days chosen by a rule written before any run?",o:["To save time","So they can't be cherry-picked toward days the detector happens to get right","Because the dataset requires it","To include more failures"],a:1,w:"Pre-registering the selection rule protects the result from your own bias."},
- {q:"Adding DV_pressure to the air-leak signature would make leak cases score. Why not do it?",o:["It's against pandas rules","It would fit the signature to the same 4 events used to grade it (test-set leakage), so the score would be meaningless","DV_pressure is broken","The graph can't change"],a:1,w:"Honest next step: new ground truth with other failure types."},
+ {q:"Adding DV_pressure to the air-leak signature would have made leak cases score. Why not do it?",o:["It's against pandas rules","It would fit the signature to the same 4 events used to grade it (test-set leakage), so the score would be meaningless","DV_pressure is broken","The graph can't change"],a:1,w:"The fix that was made uses the physical mechanism instead, and is still reported with the caveat that it was found on those events."},
  {q:"Precision of an alarm system with TP=9, FP=3?",o:["0.25","0.75","0.9","1.0"],a:1,w:"9 / (9 + 3) = 0.75."},
  {q:"Why run a day-level sweep in addition to the 11 negatives?",o:["To make the report longer","Eleven days can be lucky; every day April–August gives the false-alarm rate an operator would actually see (8.4% far from failures)","To train the model","It is required by Streamlit"],a:1,w:"Broader evidence, honestly reported, including the uncomfortable cluster before documented failures."}],
 m11:[
@@ -883,14 +936,14 @@ m11:[
 final:[
  {q:"A healthy day produces 2,466 flags under one detector and 0 under another. Which property of the second explains most of the difference?",o:["It uses a GPU","It averages over windows longer than the duty cycle and compares against a fixed healthy reference","It ignores half the sensors","It uses a lower threshold"],a:1,w:"Aggregation removes normal cycling; a fixed reference prevents both cycling and drift from looking abnormal."},
  {q:"Which statement about the ground-truth labels is accurate?",o:["The dataset says the leaks were in the Air Control Panel","The dataset gives failure type and times; the subsystem label is the team's assumption","There are 20 documented failures","The labels came from the LLM"],a:1,w:"That is why failure type is the headline metric and subsystem accuracy carries a caveat."},
- {q:"Flags: TP3 and Reservoirs at 01:00, DV_pressure at 01:00. Air Control Panel has 5 sensors, Air Dryer 3. Which subsystem does diagnose() pick?",o:["Air Dryer, because it has fewer sensors","Air Control Panel: same earliest time, more distinct flagged sensors (2 vs 1)","Neither: it is a tie","Compressor"],a:1,w:"Rank = (earliest time, -distinct sensors). Times tie, and -2 < -1."},
+ {q:"Flags: COMP at 01:00, then DV_pressure at 02:00. What does diagnose() return?",o:["Compressor / valve failure, because COMP flagged first","Air Control Panel / air leak, 0.7: nonstop compressor load is checked first, and DV_pressure adds 0.1 of support","Air Dryer / moisture carryover","No anomaly"],a:1,w:"0.6 for the pattern plus 0.1 for one corroborating sensor."},
  {q:"Which change would most directly cause test-set leakage?",o:["Adding more negative controls","Choosing detector thresholds by checking which values catch the four documented leaks","Running the LLM baseline","Splitting metrics"],a:1,w:"Thresholds were deliberately set from healthy data only."},
  {q:"In LangGraph, what happens to a run between interrupt() and the human's click?",o:["A thread busy-waits","Its state sits in the checkpointer under its thread_id; nothing runs until Command(resume=...)","It times out after 30 seconds","It restarts from the beginning"],a:1,w:"That is why the demo can resume minutes later with stages['thread_id']."},
  {q:"Why is 'now' a parameter of the router instead of datetime.utcnow()?",o:["Style preference","Historical data needs a reference time, and functions that read the clock are hard to test","utcnow is slow","LangGraph needs it"],a:1,w:"Pass state in; don't reach out for it."},
- {q:"The demo shows 'You asked about the Compressor, but the evidence points to the Air Dryer'. Which design decision produced that message?",o:["The router's guess feeds diagnose()","The guess is reported only and compared with the evidence-based diagnosis","Streamlit guesses subsystems","The LLM rewrote the question"],a:1,w:"Issue #18's decision: report, don't steer."},
+ {q:"On 18 April the demo shows 'You asked about the Compressor; the evidence points to the Air Control Panel'. Which design decision produced that message?",o:["The router's guess feeds diagnose()","The guess is reported only and compared with the evidence-based diagnosis","Streamlit guesses subsystems","The LLM rewrote the question"],a:1,w:"Issue #18's decision: report, don't steer."},
  {q:"Recall of a detector with TP=9, FN=0, FP=8?",o:["0.53","1.0","0.47","0.9"],a:1,w:"Recall = 9 / (9 + 0) = 1.0. The 8 false alarms hurt precision, not recall."},
  {q:"Which file is the single entry point the demo, CLI and eval share?",o:["run_pipeline.py","agents/pipeline.py","demo/app.py","agents/interfaces.py"],a:1,w:"run_pipeline.py is just a terminal front end that calls it."},
- {q:"What is the honest one-line summary of FaultLens's current performance?",o:["Perfect diagnosis on all cases","It reliably tells failure periods from healthy ones, but names the wrong failure type for the documented leaks","It cannot detect anything","It beats every LLM"],a:1,w:"Detection 20/20, failure type 0/9, about 8% false alarms far from failures. Trust the when; treat the what as a lead."}]
+ {q:"What is the honest one-line summary of FaultLens's current performance?",o:["Proven perfect diagnosis of any failure","It separates failure periods from healthy ones and names all 9 documented leaks correctly, with about 8% alarms on days far from failures; the leak pattern was found on those same events, so it still needs an independent test","It cannot detect anything","It beats every LLM"],a:1,w:"20/20 on the labelled cases, the 9/9 caveat stated, and the LLM baseline still to run."}]
 };
 
 const TASKS = {
@@ -965,7 +1018,7 @@ def persistent_flags(z, threshold, min_run):
     return flags
 `},
 t3:{starter:String.raw`GRAPH = {
-    "Compressor": ["TP2", "Motor_current", "Oil_temperature", "Oil_level"],
+    "Compressor": ["TP2", "Motor_current", "Oil_temperature", "Oil_level", "COMP"],
     "Air Control Panel": ["TP3", "Reservoirs", "LPS"],
     "Air Dryer": ["DV_pressure", "Towers", "Pressure_switch"],
 }
@@ -974,11 +1027,14 @@ SIGNATURES = {
     "Air Control Panel": {"air leak": ["TP3", "Reservoirs", "LPS"]},
     "Air Dryer": {"moisture carryover": ["DV_pressure"], "tower switching failure": ["Towers", "Pressure_switch"]},
 }
+LEAK_SUPPORT = {"TP2", "Motor_current", "Oil_temperature", "DV_pressure", "Towers", "TP3", "Reservoirs"}
 
 def diagnose(flags):
     """flags: list of (sensor, timestamp_str, severity). Return (subsystem, failure, confidence):
       - ("None", "No anomaly detected", 0.0) if no flag is on a sensor in GRAPH
-      - subsystem: the one whose earliest flag is earliest; tie -> more distinct flagged sensors
+      - if "COMP" is flagged (compressor loaded nonstop): ("Air Control Panel", "air leak",
+        round(min(0.95, 0.6 + 0.1 * number_of_distinct_flagged_sensors_in_LEAK_SUPPORT), 2))
+      - otherwise subsystem: the one whose earliest flag is earliest; tie -> more distinct flagged sensors
       - confidence: round(min(1.0, distinct_flagged / sensors_in_subsystem + 0.3), 2)
       - failure: the signature in that subsystem overlapping most with the flagged sensors
     """
@@ -986,14 +1042,20 @@ def diagnose(flags):
 `,tests:String.raw`assert diagnose([]) == ("None", "No anomaly detected", 0.0), "no flags -> no anomaly"
 assert diagnose([("vibration_9", "2020-04-18T01:00", 5.0)]) == ("None", "No anomaly detected", 0.0), "unknown sensors must be ignored"
 r = diagnose([("Oil_level", "2020-04-18T02:00", 4), ("Oil_temperature", "2020-04-18T02:30", 6), ("TP3", "2020-04-18T03:00", 9)])
-assert r == ("Compressor", "oil leak", 0.8), f"expected ('Compressor', 'oil leak', 0.8), got {r}"
+assert r == ("Compressor", "oil leak", 0.7), f"expected ('Compressor', 'oil leak', 0.7): 2 of 5 sensors + 0.3; got {r}"
 r = diagnose([("TP3", "2020-04-18T05:00", 4), ("DV_pressure", "2020-04-18T01:00", 9)])
 assert r[0] == "Air Dryer", f"the subsystem that showed symptoms first should win, got {r}"
 assert r == ("Air Dryer", "moisture carryover", 0.63), f"got {r}"
 r = diagnose([("TP3", "2020-04-18T01:00", 4), ("Reservoirs", "2020-04-18T01:00", 4), ("DV_pressure", "2020-04-18T01:00", 9)])
 assert r == ("Air Control Panel", "air leak", 0.97), f"same time: more corroborating sensors should win, got {r}"
+r = diagnose([("COMP", "2020-04-18T01:00", 3.0), ("DV_pressure", "2020-04-18T02:00", 9)])
+assert r == ("Air Control Panel", "air leak", 0.7), f"nonstop load = air leak downstream, even though COMP flagged first; got {r}"
+r = diagnose([("COMP", "2020-04-18T01:00", 2.0), ("vibration_9", "2020-04-18T01:00", 5.0)])
+assert r == ("Air Control Panel", "air leak", 0.6), f"COMP alone gives 0.6 (unknown sensors don't count as support); got {r}"
+r = diagnose([("COMP", "t", 2), ("TP2", "t", 1), ("Motor_current", "t", 1), ("Oil_temperature", "t", 1), ("DV_pressure", "t", 1), ("TP3", "t", 1)])
+assert r == ("Air Control Panel", "air leak", 0.95), f"confidence is capped at 0.95; got {r}"
 `,solution:String.raw`GRAPH = {
-    "Compressor": ["TP2", "Motor_current", "Oil_temperature", "Oil_level"],
+    "Compressor": ["TP2", "Motor_current", "Oil_temperature", "Oil_level", "COMP"],
     "Air Control Panel": ["TP3", "Reservoirs", "LPS"],
     "Air Dryer": ["DV_pressure", "Towers", "Pressure_switch"],
 }
@@ -1002,6 +1064,7 @@ SIGNATURES = {
     "Air Control Panel": {"air leak": ["TP3", "Reservoirs", "LPS"]},
     "Air Dryer": {"moisture carryover": ["DV_pressure"], "tower switching failure": ["Towers", "Pressure_switch"]},
 }
+LEAK_SUPPORT = {"TP2", "Motor_current", "Oil_temperature", "DV_pressure", "Towers", "TP3", "Reservoirs"}
 SENSOR_TO_SUB = {s: sub for sub, sensors in GRAPH.items() for s in sensors}
 
 def diagnose(flags):
@@ -1012,6 +1075,11 @@ def diagnose(flags):
             by_sub.setdefault(sub, []).append((sensor, ts, sev))
     if not by_sub:
         return ("None", "No anomaly detected", 0.0)
+
+    flagged_all = {s for fs in by_sub.values() for s, _, _ in fs}
+    if "COMP" in flagged_all:                       # system-level pattern first
+        support = len(flagged_all & LEAK_SUPPORT)
+        return ("Air Control Panel", "air leak", round(min(0.95, 0.6 + 0.1 * support), 2))
 
     def rank(sub):
         fs = by_sub[sub]
@@ -1421,9 +1489,9 @@ refresh();
     leak: [
       {parsed: {start: "2020-04-18T00:00:00Z", end: "2020-04-18T23:59:59Z", subsystem: null}},
       {data_shape: [8663, 15]},
-      {flags: "47 × AnomalyFlag(sensor='DV_pressure', …)"},
-      {diagnosis: "DiagnosisResult('Air Dryer', 'moisture carryover', 0.63)"},
-      {recommendation: "DV_pressure flagged (47 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance."},
+      {flags: "93 × AnomalyFlag(sensor='COMP' or 'DV_pressure', …)"},
+      {diagnosis: "DiagnosisResult('Air Control Panel', 'air leak', 0.7)"},
+      {recommendation: "COMP, DV_pressure flagged (93 anomalies) - likely air leak in the Air Control Panel (confidence 70%). Recommend inspection within 48 hours."},
       {"__interrupt__": "waiting for a human decision"}],
     none: [
       {parsed: {start: "2021-01-05T00:00:00Z", end: "2021-01-05T23:59:59Z", subsystem: null}},

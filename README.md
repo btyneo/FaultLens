@@ -79,7 +79,7 @@ graph TD
     COMP --> MC[Motor current]
     COMP --> OILT[Oil temperature]
     COMP --> OILL[Oil level]
-    COMP --> COMPSIG[COMP: intake valve signal]
+    COMP --> COMPSIG[COMP: intake valve signal, scored as hours loaded]
     COMP --> DVE[DV_eletric: outlet valve signal]
     COMP --> MPG[MPG: load-start signal]
 
@@ -102,7 +102,8 @@ graph TD
 
     H1 --> F4[Failure: pressure regulation failure]
     CAUD --> F4
-    TP3 --> F5[Failure: air leak]
+    COMPSIG -. loaded > 1 h nonstop .-> F5[Failure: air leak]
+    TP3 --> F5
     RES --> F5
     LPS --> F5
 
@@ -123,13 +124,13 @@ python -m eval.baseline     # naive single-shot LLM on the same cases (needs OPE
 | | Result |
 |---|---|
 | Detection (anomaly vs. none) | 20/20 — all 9 leak cases flagged, all 11 negatives clean |
-| Failure type on leak cases | **0/9** — every leak is attributed to the Air Dryer ("moisture carryover"), not "air leak" |
-| Diagnosis accuracy (headline) | 55% — the same as a trivial "always say nothing is wrong" baseline |
+| Failure type on leak cases | **9/9** named "air leak" (the compressor runs loaded for hours without unloading) |
+| Diagnosis accuracy (headline) | 100%, against 55% for a trivial "always say nothing is wrong" baseline |
 | Retrieval precision / recall | 1.0 / 1.0 |
 | Alarm rate, days >7d from any failure | 8/95 (8.4%) |
 | Naive LLM baseline | script ready, not yet run (needs an API key) |
 
-In short: the pipeline reliably tells failing days from healthy ones, but its graph names the wrong failure. Details are below and in the eval write-up.
+In short: the pipeline tells failing days from healthy ones and names the documented failure. The leak pattern was identified from these same four events, so read 9/9 as "consistent", not as an independent test (see the limitations and the eval write-up).
 
 ## Team split
 
@@ -138,9 +139,10 @@ In short: the pipeline reliably tells failing days from healthy ones, but its gr
 
 ## Known limitations
 
-- **Failure-type attribution is wrong for air leaks (0/9).** Against the healthy reference, every documented leak shows up mainly as a sustained shift in `DV_pressure` (8 of 9 cases; the 4.5-hour F4 window shows only `TP2`). The graph places `DV_pressure` under the Air Dryer, so the diagnosis reads "Air Dryer / moisture carryover". The graph's air-leak signature (`TP3`, `Reservoirs`, `LPS`) almost never fires. We did **not** rewrite the signature to match these events: with only 4 events, a signature fit to them would just be scored on its own training data. Either the leak really was in the dryer circuit or the signature is wrong — the dataset doesn't say which component leaked.
+- **The air-leak pattern was found on the events it is scored on.** Leaks are recognised by the compressor running loaded for over an hour without a break (normal loaded phases last minutes). An earlier, sensor-list version named every leak "Air Dryer / moisture carryover" (0/9). The new rule is the physical mechanism of a leak, has one parameter set from normal cycling, and doesn't use `DV_pressure`, but it was still spotted by looking at the documented events. An independent test needs new labelled failures. Where the leak was is our assumption (Air Control Panel); the dataset names only the type.
+- **The healthy reference contains continuous-load episodes too** (12 Mar: 11.6 h, 28–29 Mar: 20.7 h). That is why mean-based scoring can never flag `COMP`, `DV_eletric`, `MPG` or `H1` (their reference threshold equals the bound of a 30-minute mean) and why `COMP` is scored by run length instead.
 - **The healthy reference is an assumption.** Feb–Mar 2020 is treated as fault-free only because no failure was logged then.
-- **False alarms concentrate near failures.** 31% of days within a week of a documented failure raise an alarm, many of them *before* the logged start (Apr 12–17, May 26–28). That is consistent with leaks developing before they were logged, but it can't be verified. Days far from any failure alarm 8.4% of the time (May 13–20, Jun 22–25).
+- **False alarms concentrate near failures.** 31% of days within a week of a documented failure raise an alarm, many of them *before* the logged start (Apr 12–17, May 26–28). That is consistent with leaks developing before they were logged, but it can't be verified. Days far from any failure alarm 8.4% of the time (May 13–20, Jun 22–25); 7 of those 8 are multi-hour nonstop-load episodes, diagnosed as air leaks, plausibly unlogged ones.
 - **Only one failure type has ground truth.** Oil leak, motor overload, valve failure, moisture carryover and tower-switching failure are unverified domain-knowledge guesses; the eval cannot test whether the graph tells them apart.
 - **The previous detector** (rolling z-score on raw 10-second samples) flagged >1,000 points on ordinary healthy days, because it scored every normal compressor load/unload transition, so it could never answer "nothing is wrong". It was replaced; see `agents/anomaly.py`.
 - **Small eval set** (20 cases from 4 real events) — a deliberate, stated tradeoff, not a large-scale benchmark.

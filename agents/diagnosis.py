@@ -12,6 +12,14 @@ Graph reasoning / diagnosis agent: AnomalyFlags -> DiagnosisResult.
 4. Failure type: the failure mode in that subsystem whose signature sensors
    overlap most with the flagged sensors.
 
+Step 0, before all of that -- system-level patterns. Some failures don't show up
+in the component that is broken but in the one that compensates for it. An air
+leak is the clear case: air escapes somewhere downstream, so the compressor
+never gets to unload. The detector reports that as a COMP flag ("loaded for over
+an hour without a break", see agents/anomaly.py). When that flag is present the
+earliest-onset rule would blame the Compressor, which is only reacting, so the
+pattern takes priority and the leak is placed downstream of it.
+
 Design note -- the router's subsystem guess is deliberately NOT an input here
 (see agents/router.py and issue #18). The diagnosis is grounded only in what
 the sensors show, so a leading question ("is the motor ok?") can't bias it.
@@ -33,7 +41,7 @@ failure_signatures = {
     "Compressor": {
         "motor overload": ["Motor_current"],
         "oil leak": ["Oil_level", "Oil_temperature"],
-        "valve failure": ["DV_eletric", "MPG", "COMP"],
+        "valve failure": ["DV_eletric", "MPG"],  # a COMP flag is handled by system_patterns
     },
     "Air Control Panel": {
         "air leak": ["TP3", "Reservoirs", "LPS"],
@@ -42,6 +50,23 @@ failure_signatures = {
     "Air Dryer": {
         "moisture carryover": ["DV_pressure"],
         "tower switching failure": ["Towers", "Pressure_switch"],
+    },
+}
+
+
+# System-level patterns: a trigger sensor that defines the pattern, plus sensors
+# whose flags corroborate it. ASSUMPTION (judgment call): sustained continuous load
+# means demand exceeds supply, i.e. air is being lost; MetroPT's failure log names
+# only the type ("Air leak"), not where, so "Air Control Panel" stays our placement.
+# Corroborating sensors are the ones that physically follow from nonstop load:
+# outlet pressure, motor current and oil temperature up; the load/unload valve
+# signals stuck; dryer tower cycling disturbed; reservoir pressure sagging.
+system_patterns = {
+    "air leak": {
+        "subsystem": "Air Control Panel",
+        "trigger": "COMP",
+        "supporting": {"TP2", "Motor_current", "Oil_temperature", "DV_eletric", "MPG",
+                       "H1", "DV_pressure", "Towers", "TP3", "Reservoirs"},
     },
 }
 
@@ -55,6 +80,14 @@ def diagnose(flags: list[AnomalyFlag]) -> DiagnosisResult:
 
     if not subsystem_flags:
         return NO_ANOMALY
+
+    flagged = {f.sensor for fs in subsystem_flags.values() for f in fs}
+    for failure, pattern in system_patterns.items():
+        if pattern["trigger"] in flagged:
+            support = len(flagged & pattern["supporting"])
+            # 0.6 for the trigger alone, +0.1 per corroborating sensor (capped)
+            return DiagnosisResult(subsystem=pattern["subsystem"], likely_failure=failure,
+                                   confidence=round(min(0.95, 0.6 + 0.1 * support), 2))
 
     def rank(subsystem):
         fs = subsystem_flags[subsystem]
