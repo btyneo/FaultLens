@@ -32,7 +32,7 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from agents.anomaly import detect_anomalies
+from agents.anomaly import detect_anomalies, score_windows
 from agents.diagnosis import diagnose
 from agents.interfaces import AnomalyFlag, DiagnosisResult
 from agents.recommendation import make_recommendation
@@ -153,3 +153,12 @@ def decide(thread_id: str, approved: bool, note: str = "") -> dict:
 
 
 run_stages = start
+
+
+def evidence(stages: dict) -> dict | None:
+    """The detector's view of a run's window, for charts: 30-min z-scores per
+    sensor plus each sensor's threshold. None when the window had no data."""
+    if not stages["data_shape"][0]:
+        return None
+    z, threshold = score_windows(retrieve(stages["parsed"]["time_window"]))
+    return {"z": z, "threshold": threshold}

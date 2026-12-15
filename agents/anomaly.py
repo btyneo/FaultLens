@@ -69,19 +69,29 @@ def get_reference() -> dict:
     return _reference
 
 
+def score_windows(sensor_data: pd.DataFrame, reference: dict | None = None) -> tuple[pd.DataFrame, pd.Series]:
+    """WINDOW means of each scoreable sensor, z-scored against the reference.
+
+    Returns (z, threshold): z has one row per window and one column per sensor;
+    threshold is each sensor's calibrated |z| limit. Also used by the demo's charts.
+    """
+    ref = reference or get_reference()
+    windows = sensor_data.resample(WINDOW).mean().dropna(how="all")
+    # skip unknown sensors and sensors with no variation in the reference (can't score them)
+    cols = [c for c in windows.columns if c in ref["mean"].index and ref["std"][c] != 0]
+    z = (windows[cols] - ref["mean"][cols]) / ref["std"][cols]
+    return z, ref["threshold"][cols]
+
+
 def detect_anomalies(sensor_data: pd.DataFrame, reference: dict | None = None) -> list[AnomalyFlag]:
     if sensor_data is None or sensor_data.empty:
         return []
-    ref = reference or get_reference()
-
-    windows = sensor_data.resample(WINDOW).mean().dropna(how="all")
+    z_all, thresholds = score_windows(sensor_data, reference)
     flags: list[AnomalyFlag] = []
 
-    for sensor in windows.columns:
-        if sensor not in ref["mean"].index or ref["std"][sensor] == 0:
-            continue  # unknown sensor, or no variation in the reference -> can't score it
-        z = (windows[sensor] - ref["mean"][sensor]) / ref["std"][sensor]
-        exceed = z.abs() > ref["threshold"][sensor]
+    for sensor in z_all.columns:
+        z = z_all[sensor]
+        exceed = z.abs() > thresholds[sensor]
 
         # length of the consecutive run each window belongs to
         run_id = (exceed != exceed.shift()).cumsum()
