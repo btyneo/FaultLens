@@ -1,46 +1,37 @@
-from agents.router import route
-from agents.retrieval import retrieve, load_data
-from agents.anomaly import detect_anomalies
-from agents.diagnosis import diagnose
+"""Terminal front end for the LangGraph pipeline in agents/pipeline.py.
+
+    python run_pipeline.py "Were there any air leaks on April 18, 2020?"
+"""
+
+import sys
+
+from agents.pipeline import start, decide, run_stages  # noqa: F401  (run_stages re-exported for older callers)
+from agents.recommendation import request_approval
 
 
-def run(question: str, verbose: bool = True) -> dict:
-    """Run the full pipeline and return every intermediate step (the reasoning trace)."""
-    # MetroPT is historical: "last 24 hours" means relative to the end of the data
-    now = load_data().index.max()
+def run(question: str) -> dict:
+    """Prints each stage, then asks for approval with input() and resumes the graph."""
+    stages = start(question)
+    print("Parsed:", stages["parsed"])
+    print("Retrieved:", stages["data_shape"])
 
-    # router turns the question into a "request slip": time window (+ subsystem asked about)
-    parsed = route(question, now=now)
+    if stages["recommendation"] is None:
+        print("No sensor data in this window - cannot diagnose.")
+        return stages
 
-    # retrieval turns the slip into the actual sensor rows for that window
-    data = retrieve(parsed["time_window"])
+    flags = stages["flags"]
+    print(f"Anomalies: {len(flags)} flags on {sorted({f.sensor for f in flags})}")
+    print("Diagnose:", stages["diagnosis"])
+    if stages["matches_subsystem_asked_about"] is False:
+        print(f"Note: you asked about {stages['parsed']['subsystem']}, "
+              f"but the evidence points to {stages['diagnosis'].subsystem}.")
 
-    # anomaly detection on the sensor slice, then graph-based diagnosis on the flags
-    flags = detect_anomalies(data)
-    result = diagnose(flags)
-
-    # router's subsystem guess is reported, never fed into diagnose() (issue #18)
-    asked = parsed["subsystem"]
-    trace = {
-        "question": question,
-        "parsed": parsed,
-        "rows_retrieved": len(data),
-        "retrieved_start": str(data.index.min()) if len(data) else None,
-        "retrieved_end": str(data.index.max()) if len(data) else None,
-        "flags": flags,
-        "diagnosis": result,
-        "matches_subsystem_asked_about": None if asked is None else asked == result.subsystem,
-    }
-
-    if verbose:
-        print("Parsed:", parsed)
-        print("Retrieved:", data.shape, "" if len(data) else "(no sensor data in this window)")
-        print(f"Anomalies: {len(flags)} flags on {sorted({f.sensor for f in flags})}")
-        print("Diagnosis:", result)
-        if asked:
-            print(f"Asked about {asked}; diagnosis points to {result.subsystem}")
-    return trace
+    approved = request_approval(stages["recommendation"])
+    final = decide(stages["thread_id"], approved)
+    print("FINAL: recommendation approved." if approved
+          else "REJECTED: recommendation discarded, nothing is final.")
+    return final
 
 
 if __name__ == "__main__":
-    run("Were there any issues with the air supply between 2020-05-29 23:30 and 2020-05-30 06:00?")
+    run(" ".join(sys.argv[1:]) or "Were there any air leaks on April 18, 2020?")

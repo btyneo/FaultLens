@@ -6,7 +6,7 @@ Agentic diagnostic system over industrial sensor data. Given a plain-English que
 
 - Python 3.11, managed via Anaconda (`environment.yml` at repo root)
 - LangGraph + LangChain for agent orchestration
-- Neo4j for the component hierarchy graph (Engine → Subsystem → Sensor → Failure mode)
+- Component hierarchy graph (Subsystem → Sensor → Failure mode) as a Python dict in `data/graph.py`; Neo4j was planned but isn't needed at this size (3 subsystems, 15 sensors)
 - Streamlit for the demo interface
 - Dataset: MetroPT (Porto Metro Air Production Unit) — real sensor data, not simulated
 
@@ -45,18 +45,21 @@ faultlens/
 │   ├── anomaly.py            # real detect_anomalies() implementation (Hamza)
 │   ├── diagnosis.py          # real diagnose() implementation, uses data/graph.py (Hamza)
 │   ├── recommendation.py     # turns DiagnosisResult into drafted text (Eya)
-│   └── pipeline.py           # wires all agents together with LangGraph (Eya)
+│   └── pipeline.py           # wires all agents together with LangGraph, approval via interrupt()
 ├── data/
 │   ├── raw/                  # original MetroPT CSVs — gitignored, not committed
 │   ├── ingest.py              # loads + cleans raw CSVs into one DataFrame (Hamza)
 │   ├── graph.py                # the component_graph dict: subsystems/sensors/failures (Hamza)
-│   └── load.py                  # convenience function: get_sensor_data(time_window) (Hamza)
+│   └── (load.py not needed: agents/retrieval.py caches the data and slices windows)
 ├── eval/
 │   ├── test_cases.py           # the 15-20 labeled Q&A cases + ground truth
 │   ├── run_eval.py              # runs pipeline on test cases, computes accuracy
 │   └── baseline.py               # naive single-shot LLM comparison
 ├── demo/
 │   └── app.py                    # Streamlit page: pick a window, see the reasoning trace
+├── tests/                         # python -m unittest discover tests
+├── docs/                          # project overview PDF
+├── run_pipeline.py                # terminal front end for agents/pipeline.py
 └── notebooks/                     # exploratory only — never imported by real code
 ```
 

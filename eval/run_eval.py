@@ -13,7 +13,8 @@ import pandas as pd
 from agents.retrieval import load_data
 from eval.scoring import score_case, summarize, save, load, RESULTS_DIR
 from eval.test_cases import TEST_CASES
-from run_pipeline import run
+from agents.diagnosis import NO_ANOMALY
+from agents.pipeline import run_stages
 
 
 def resolve_gt_window(case, df):
@@ -89,8 +90,8 @@ def main():
     df = load_data()
     rows = []
     for case in TEST_CASES:
-        trace = run(case["question"], verbose=False)
-        d = trace["diagnosis"]
+        trace = run_stages(case["question"])  # the same LangGraph pipeline the demo runs, up to the approval pause
+        d = trace["diagnosis"] or NO_ANOMALY  # no rows in the window -> nothing diagnosed
         gt_start, gt_end = resolve_gt_window(case, df)
         start = pd.Timestamp(trace["parsed"]["time_window"]["start"]).tz_localize(None)
         end = pd.Timestamp(trace["parsed"]["time_window"]["end"]).tz_localize(None)
@@ -100,7 +101,8 @@ def main():
             "expected_subsystem": case["expected_subsystem"], "expected_failure": case["expected_failure"],
             "predicted_subsystem": d.subsystem, "predicted_failure": d.likely_failure, "confidence": d.confidence,
             "n_flags": len(trace["flags"]), "flagged_sensors": sorted({f.sensor for f in trace["flags"]}),
-            "router_window": trace["parsed"]["time_window"], "rows_retrieved": trace["rows_retrieved"],
+            "router_window": trace["parsed"]["time_window"], "rows_retrieved": trace["data_shape"][0],
+            "recommendation": trace["recommendation"],
             "retrieval_precision": precision, "retrieval_recall": recall,
             **score_case(case, d.subsystem, d.likely_failure),
         }

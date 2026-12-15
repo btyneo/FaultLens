@@ -45,10 +45,27 @@ flowchart TD
 ```
 
 - **Router** — parses the question: explicit dates ("between 2020-05-29 23:30 and 2020-05-30 06:00", "on 18 April 2020") or relative phrases ("last 24 hours", measured back from the end of the dataset). It also notes which subsystem the user asked about, for reporting only — that guess is never fed into the diagnosis, so a leading question can't bias it.
-- **Retrieval** — pulls the relevant sensor slice.
+- **Retrieval** — loads the cleaned dataset once (cached) and slices the requested window. An empty window ends the run early.
 - **Anomaly detection** — 30-minute sensor means (longer than the compressor's measured ~21-minute duty cycle, so normal load/unload cycling averages out), z-scored against a fixed healthy reference period (Feb–Mar 2020, before any documented failure). Per-sensor thresholds are the 99.9th percentile of the healthy period's own scores, and a sensor must stay over threshold for an hour to be flagged.
-- **Graph reasoning** — traces flagged sensors to a subsystem and likely failure type via the component graph.
-- **Recommendation** — drafts a maintenance action; nothing is final without human approval.
+- **Graph reasoning** — maps flagged sensors to subsystems via the component graph, picks the subsystem whose evidence appeared first (ties broken by corroboration), raises confidence when more of its sensors agree, and matches failure-mode signatures.
+- **Recommendation** — drafts a maintenance action whose urgency scales with confidence.
+- **Human approval** — a real LangGraph `interrupt()`: the graph pauses with the draft, and only a person's approve/reject resumes it. Nothing is final until then.
+
+All of this is wired as a LangGraph `StateGraph` in [`agents/pipeline.py`](agents/pipeline.py). The Streamlit demo, the terminal CLI and the eval harness all call that one module, so what is evaluated is exactly what is demoed.
+
+## Running it
+
+```
+conda env create -f environment.yml && conda activate faultlens
+# download MetroPT-3 into data/raw/ (see data/guide.md)
+
+streamlit run demo/app.py                                        # the demo
+python run_pipeline.py "Were there any air leaks on April 18, 2020?"   # terminal, approve with y/n
+python -m eval.run_eval                                          # evaluation
+python -m unittest discover tests                                # tests
+```
+
+The demo also accepts shareable links: `http://localhost:8501/?q=Any faults on 2020-08-15?` fills in the question and runs it.
 
 ## Component graph
 
@@ -117,7 +134,7 @@ In short: the pipeline reliably tells failing days from healthy ones, but its gr
 ## Team split
 
 - **Hamza** — component graph, anomaly detection agent, diagnosis agent, evaluation harness.
-- **Eya** — LangGraph orchestration, retrieval and recommendation agents, demo interface.
+- **Eya** — router, retrieval and recommendation agents, human-approval step, Streamlit demo.
 
 ## Known limitations
 
@@ -127,7 +144,8 @@ In short: the pipeline reliably tells failing days from healthy ones, but its gr
 - **Only one failure type has ground truth.** Oil leak, motor overload, valve failure, moisture carryover and tower-switching failure are unverified domain-knowledge guesses; the eval cannot test whether the graph tells them apart.
 - **The previous detector** (rolling z-score on raw 10-second samples) flagged >1,000 points on ordinary healthy days, because it scored every normal compressor load/unload transition, so it could never answer "nothing is wrong". It was replaced; see `agents/anomaly.py`.
 - **Small eval set** (20 cases from 4 real events) — a deliberate, stated tradeoff, not a large-scale benchmark.
-- The LangGraph orchestration, recommendation agent, human-approval step and Streamlit demo are not built yet; `run_pipeline.py` wires the agents as a plain Python sequence.
+- The component graph is a Python dict (`data/graph.py`), not Neo4j. With 3 subsystems, 15 sensors and 7 failure modes, a graph database would add a server to run and nothing the dict can't do. Worth revisiting only if the graph grows to many machines.
+- The naive LLM baseline (`eval/baseline.py`) is built but has not been run yet; it needs an `OPENAI_API_KEY`.
 
 ## Framing
 

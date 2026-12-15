@@ -86,6 +86,7 @@
         "matched_phrase": "18 April 2020"
       },
       "rows_retrieved": 8663,
+      "recommendation": "DV_pressure flagged (47 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -111,6 +112,7 @@
         "matched_phrase": "2020-04-18 00:00 .. 2020-04-18 12:00"
       },
       "rows_retrieved": 4305,
+      "recommendation": "DV_pressure flagged (23 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -136,6 +138,7 @@
         "matched_phrase": "2020-04-18 12:00 .. 2020-04-18 23:59"
       },
       "rows_retrieved": 4352,
+      "recommendation": "DV_pressure flagged (24 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -161,6 +164,7 @@
         "matched_phrase": "2020-05-29 23:30 .. 2020-05-30 06:00"
       },
       "rows_retrieved": 2360,
+      "recommendation": "DV_pressure flagged (13 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -186,6 +190,7 @@
         "matched_phrase": "2020-06-05 10:00 .. 2020-06-07 14:30"
       },
       "rows_retrieved": 17315,
+      "recommendation": "DV_pressure flagged (97 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -211,6 +216,7 @@
         "matched_phrase": "2020-06-05 10:00 .. 2020-06-05 23:59"
       },
       "rows_retrieved": 5079,
+      "recommendation": "DV_pressure flagged (28 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -236,6 +242,7 @@
         "matched_phrase": "June 6, 2020"
       },
       "rows_retrieved": 7343,
+      "recommendation": "DV_pressure flagged (41 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -261,6 +268,7 @@
         "matched_phrase": "2020-06-07 00:00 .. 2020-06-07 14:30"
       },
       "rows_retrieved": 4888,
+      "recommendation": "DV_pressure flagged (28 anomalies) - possible moisture carryover in the Air Dryer (confidence 63%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -286,6 +294,7 @@
         "matched_phrase": "2020-07-15 14:30 .. 2020-07-15 19:00"
       },
       "rows_retrieved": 1622,
+      "recommendation": "TP2 flagged (2 anomalies) - possible motor overload in the Compressor (confidence 44%). Recommend checking at the next scheduled maintenance.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -309,6 +318,7 @@
         "matched_phrase": "5 April 2020"
       },
       "rows_retrieved": 8716,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -332,6 +342,7 @@
         "matched_phrase": "2020-05-08"
       },
       "rows_retrieved": 8118,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -355,6 +366,7 @@
         "matched_phrase": "May 15, 2020"
       },
       "rows_retrieved": 8363,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -378,6 +390,7 @@
         "matched_phrase": "20 June 2020"
       },
       "rows_retrieved": 8506,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -401,6 +414,7 @@
         "matched_phrase": "2020-06-29"
       },
       "rows_retrieved": 8677,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -424,6 +438,7 @@
         "matched_phrase": "July 5, 2020"
       },
       "rows_retrieved": 8716,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -447,6 +462,7 @@
         "matched_phrase": "2020-07-25"
       },
       "rows_retrieved": 6119,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -470,6 +486,7 @@
         "matched_phrase": "5 August 2020"
       },
       "rows_retrieved": 5672,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -493,6 +510,7 @@
         "matched_phrase": "2020-08-15"
       },
       "rows_retrieved": 6868,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -516,6 +534,7 @@
         "matched_phrase": "August 25, 2020"
       },
       "rows_retrieved": 6660,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
@@ -539,6 +558,7 @@
         "matched_phrase": "last 24 hours"
       },
       "rows_retrieved": 6401,
+      "recommendation": "No anomalies detected in this window. No action needed.",
       "retrieval_precision": 1.0,
       "retrieval_recall": 1.0,
       "detection_correct": true,
