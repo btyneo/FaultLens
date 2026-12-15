@@ -1,0 +1,10 @@
+# pip alternative to environment.yml. Tested with Python 3.11.
+#   python -m venv .venv  ->  activate  ->  pip install -r requirements.txt
+pandas==3.0.6
+numpy==2.4.6
+streamlit==1.64.0
+altair==6.2.2
+langgraph==1.2.12
+langgraph-checkpoint==4.2.0
+python-dotenv==1.2.3
+openai==3.17.0          # only for eval/baseline.py
